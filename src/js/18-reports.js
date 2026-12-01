@@ -1,0 +1,222 @@
+/* =====================================================================
+   MÓDULO 16 · GENERADOR DE INFORMES Y MODO PRESENTACIÓN
+   Impresión / PDF mediante el navegador. Informes históricos inmutables
+   (se guarda el HTML renderizado y una copia de los datos utilizados).
+   ===================================================================== */
+const Reports = (() => {
+  const esc = U.esc, fmt = U.fmt, isN = U.isNum, ic = U.icon;
+  const { btn, iconBtn, opts } = UI;
+  const st = UI.st;
+  const TEMPLATES = [
+    { id: 'semanal', name: 'Informe semanal' }, { id: 'mensual', name: 'Informe mensual' }, { id: 'problema', name: 'Análisis de problema' },
+    { id: 'propuesta', name: 'Propuesta de solución' }, { id: 'final', name: 'Informe final' }
+  ];
+  const SEC_TYPES = [
+    { id: 'text', name: 'Texto' }, { id: 'kpis', name: 'Indicadores (KPIs)' }, { id: 'chart', name: 'Gráfico' }, { id: 'table', name: 'Tabla' },
+    { id: 'layout', name: 'Layout de planta' }, { id: 'log', name: 'Bitácora' }, { id: 'problem', name: 'Problema (análisis)' }, { id: 'solutions', name: 'Soluciones' }
+  ];
+  const TABLES = [{ id: 'acciones', name: '¿Las acciones funcionan?' }, { id: 'problemas', name: 'Listado de problemas' }, { id: 'soluciones', name: 'Listado de soluciones' }, { id: 'eventos', name: 'Eventos de campo del período' }, { id: 'pendientes', name: 'Pendientes' }];
+  const sec = (type, title, o = {}) => Object.assign({ id: U.uid('sec'), type, title, text: '', hidden: false, opt: {} }, o);
+
+  function fromTemplate(t) {
+    const today = U.todayISO();
+    const wk = U.addDays(today, -6), mo = U.addDays(today, -30);
+    const first = Entities.activeProblems()[0];
+    const base = { id: U.uid('rep'), template: t, title: TEMPLATES.find((x) => x.id === t).name, cover: { title: TEMPLATES.find((x) => x.id === t).name, subtitle: 'Proyecto PPP Empaque · Mejora continua', author: '', date: today, logo: true }, sections: [] };
+    const S1 = base.sections;
+    if (t === 'semanal') S1.push(sec('text', 'Resumen de la semana'), sec('kpis', 'Indicadores', { opt: { kpis: ['fy26Weekly', 'fy27Weekly', 'reduction', 'avoided', 'progress', 'nOverdue'] } }), sec('chart', 'Evolución semanal', { opt: { chart: 'g_weekly' } }), sec('chart', 'Pareto', { opt: { chart: 'g_pareto' } }), sec('log', 'Bitácora de la semana', { opt: { from: wk, to: today } }), sec('table', 'Eventos de la semana', { opt: { table: 'eventos', from: wk, to: today } }), sec('table', 'Pendientes', { opt: { table: 'pendientes' } }), sec('text', 'Próximos pasos'));
+    if (t === 'mensual') S1.push(sec('text', 'Resumen ejecutivo'), sec('kpis', 'Indicadores', { opt: { kpis: KPI_DEFS.slice(0, 8).map((k) => k[0]) } }), sec('chart', 'Comparación FY26 vs FY27', { opt: { chart: 'g_cmp_machine' } }), sec('chart', 'Cambio por problema', { opt: { chart: 'g_divergent' } }), sec('chart', 'Tendencia por período', { opt: { chart: 'g_trend' } }), sec('table', '¿Las acciones funcionan?', { opt: { table: 'acciones' } }), sec('chart', 'Avance por fase', { opt: { chart: 'g_phases' } }), sec('log', 'Bitácora del mes', { opt: { from: mo, to: today } }), sec('text', 'Conclusiones'));
+    if (t === 'problema') S1.push(sec('problem', 'Análisis del problema', { opt: { problemId: first ? first.id : '' } }), sec('chart', 'Pareto', { opt: { chart: 'g_pareto' } }), sec('text', 'Conclusiones del análisis'));
+    if (t === 'propuesta') S1.push(sec('text', 'Contexto'), sec('problem', 'Problema', { opt: { problemId: first ? first.id : '' } }), sec('solutions', 'Soluciones propuestas', { opt: { problemId: first ? first.id : '' } }), sec('text', 'Beneficios esperados (estimaciones)'), sec('text', 'Solicitud de aprobación'));
+    if (t === 'final') S1.push(sec('text', 'Resumen ejecutivo'), sec('kpis', 'Resultados', { opt: { kpis: ['fy26Annual', 'fy26Weekly', 'fy27Weekly', 'reduction', 'avoided', 'projection', 'nResolved', 'nSolImpl'] } }), sec('layout', 'Layout del sector'), sec('chart', 'Pareto de problemas', { opt: { chart: 'g_pareto' } }), sec('chart', 'Partida vs actualidad', { opt: { chart: 'g_dumbbell' } }), sec('chart', 'Comparación por máquina', { opt: { chart: 'g_cmp_machine' } }), sec('table', '¿Las acciones funcionan?', { opt: { table: 'acciones' } }), sec('solutions', 'Soluciones implementadas', { opt: { problemId: '' } }), sec('text', 'Estandarización y lecciones aprendidas'), sec('text', 'Conclusiones'));
+    return base;
+  }
+
+  /* ---------- Renderizado (tema claro de impresión) ---------- */
+  function kpiBlock(ids) {
+    const ps = UI.fProblems(); const ag = Calc.aggregate(ps, UI.fPeriods()); const pr = Calc.progress(ps);
+    const ms = ps.map((p) => Calc.problemMetrics(p, UI.fPeriods()));
+    const pid = new Set(ps.map((p) => p.id)); const sols = S.solutions.filter((s) => pid.has(s.problemId));
+    const eco = isN(ag.avoided) ? Calc.economic(ag.avoided) : null;
+    const v = {
+      fy26Annual: ps.some((p) => isN(p.fy26)) ? fmt(U.sum(ps, (p) => p.fy26), 0) + ' min/año' : '—',
+      fy26Weekly: ps.some((p) => isN(p.fy26)) ? fmt(U.sum(ps.filter((p) => isN(p.fy26)), (p) => p.fy26 / S.settings.weeksPerYear), 1) + ' min/sem' : '—',
+      fy27Weekly: ag.mode === 'common' ? fmt(ag.A, 1) + ' min/sem' : '—', reduction: ag.red && isN(ag.red.pct) ? U.fmtPct(ag.red.pct) : '—',
+      avoided: isN(ag.avoided) ? U.fmtSigned(ag.avoided, 0) + ' min' : '—', progress: isN(pr.simple) ? fmt(pr.simple, 0) + ' %' + (isN(pr.weighted) ? ' (pond. ' + fmt(pr.weighted, 0) + ' %)' : '') : '—',
+      nProblems: String(ps.length), nResolved: String(ps.filter((p) => p.status === 'resuelto').length), nReopened: String(ps.filter((p) => p.status === 'reabierto').length),
+      nWorse: String(ms.filter((m) => m.status.code === 'worse').length), nSolImpl: String(sols.filter((s) => s.execStatus === 'implementada').length),
+      nSolPending: String(sols.filter((s) => s.execStatus === 'implementada' && s.validation === 'pendiente').length), nOverdue: String(Sol.overdue().length), nUpcoming: String(Sol.upcoming(7).length),
+      projection: isN(ag.projection) ? fmt(ag.projection, 0) + ' min/año (estimación)' : '—', economic: eco && isN(eco.saving) ? fmt(eco.saving, 0) + ' ' + esc(eco.currency) + ' (estimación)' : '—'
+    };
+    const names = new Map(KPI_DEFS);
+    return '<div class="r-kpis">' + (ids || []).map((k) => '<div class="r-kpi"><span>' + esc(names.get(k)) + '</span><strong>' + v[k] + '</strong></div>').join('') + '</div><p class="r-note">Alcance de la comparación: ' + esc(Charts.scopeText(ag)) + '.</p>';
+  }
+  function tableBlock(o) {
+    if (o.table === 'acciones') return Views.actionsTable();
+    if (o.table === 'problemas') return Chart.table(['Problema', 'Máquina', 'Estado', 'Responsable', 'FY26 (min/año)', 'FY27 (min/sem)', 'Score', 'Avance'], UI.fProblems().map((p) => { const m = Calc.problemMetrics(p, UI.fPeriods()); const s = Score.of(p).score; return [Entities.problemLabel(p), Entities.machine(p.machineId).name, UI.probStatusName(p.status), p.owner || '—', fmt(p.fy26, 0), fmt(m.A, 1), s === null ? 'Pendiente' : fmt(s, 1), fmt(m.steps, 0) + ' %']; }));
+    if (o.table === 'soluciones') return Chart.table(['Solución', 'Problema', 'Responsable', 'Ejecución', 'Aprobación', 'Validación'], S.solutions.map((s) => [s.desc || '—', Entities.problemLabel(Entities.problem(s.problemId)), s.owner || '—', UI.nameOf(CFG.EXEC_STATUS, s.execStatus), UI.nameOf(CFG.APPROVAL, s.approval.status), UI.nameOf(CFG.VALIDATION, s.validation)]));
+    if (o.table === 'eventos') return Chart.table(['Fecha', 'Máquina', 'Problema', 'Alcance', 'Turno', 'Minutos', 'Observaciones'], S.events.filter((e) => Calc.inRange(e.date, o.from, o.to)).sort((a, b) => U.cmpStr(a.date + a.time, b.date + b.time)).map((e) => [U.fmtDate(e.date) + ' ' + (e.time || ''), Entities.machine(e.machineId).name, Entities.problemLabel(Entities.problem(e.problemId)), e.scope === 'linea' ? 'Línea' : 'Máquina', String(e.shift), fmt(e.minutes, 0), e.obs || '']));
+    if (o.table === 'pendientes') return Chart.table(['Actividad', 'Responsable', 'Prioridad', 'Fecha límite', 'Estado'], S.plan.todos.map((t) => [t.text, t.owner || '—', UI.nameOf(CFG.PRIORITY, t.priority), U.fmtDate(t.due), UI.nameOf(CFG.TODO_STATUS, t.status)]));
+    return '';
+  }
+  function problemBlock(id) {
+    const p = Entities.problem(id); if (!p) return '<p class="r-note">Seleccione un problema.</p>';
+    const m = Calc.problemMetrics(p, UI.fPeriods()); const sc = Score.of(p);
+    const ish = p.ishikawa.branches.filter((b) => b.causes.length).map((b) => '<li><strong>' + esc(b.name) + ':</strong> ' + b.causes.map((c) => esc(c.text) + ' (' + esc(c.state || 'sospechada') + ')').join('; ') + '</li>').join('');
+    return '<h3>' + esc(Entities.problemLabel(p)) + ' · ' + esc(Entities.machine(p.machineId).name) + '</h3><p>' + esc(p.desc) + '</p>' +
+      Chart.table(['Indicador', 'Valor'], [['Estado', UI.probStatusName(p.status)], ['Responsable', p.owner || '—'], ['Líneas', p.lineIds.map(Entities.lineName).join(', ') || '—'], ['Tipos', p.types.map((t) => UI.nameOf(CFG.TYPES, t)).join(', ') || '—'], ['FY26', fmt(p.fy26, 0) + ' min/año (' + fmt(m.B, 1) + ' min/sem)'], ['FY27', fmt(m.A, 1) + ' min/sem'], ['Reducción', m.red.kind === 'fromZero' ? 'No calculable (base 0)' : U.fmtPct(m.red.pct)], ['Estado vs FY26', m.status.sym + ' ' + m.status.label], ['Score', sc.score === null ? 'Pendiente' : fmt(sc.score, 1)], ['Avance', fmt(m.steps, 0) + ' %']], { leftAll: true }) +
+      (p.whys.some(Boolean) ? '<h4>Cinco porqués</h4><ol>' + p.whys.filter(Boolean).map((w) => '<li>' + esc(w) + '</li>').join('') + '</ol>' : '') +
+      '<p><strong>Causa raíz:</strong> ' + esc(p.rootCause || '—') + ' (' + (p.rootVerified ? 'verificada' : 'sospechada') + ')</p>' + (ish ? '<h4>Ishikawa</h4><ul>' + ish + '</ul>' : '') +
+      (p.evidence.length ? '<h4>Evidencias</h4>' + Chart.table(['Fecha', 'Origen', 'Observación', 'Conclusión'], p.evidence.map((e) => [U.fmtDate(e.date), e.origin, e.obs, e.concl]), { leftAll: true }) : '');
+  }
+  function solutionsBlock(pid) {
+    const sols = S.solutions.filter((s) => !pid || s.problemId === pid);
+    if (!sols.length) return '<p class="r-note">Sin soluciones.</p>';
+    return sols.map((s) => { const v = Sol.validate(s); return '<div class="r-sol"><h4>' + esc(s.desc || '(sin descripción)') + '</h4><p>Problema: ' + esc(Entities.problemLabel(Entities.problem(s.problemId))) + ' · Responsable: ' + esc(s.owner || '—') + ' · Ejecución: ' + esc(UI.nameOf(CFG.EXEC_STATUS, s.execStatus)) + ' · Aprobación: ' + esc(UI.nameOf(CFG.APPROVAL, s.approval.status)) + (s.approval.by ? ' (' + esc(s.approval.by) + ')' : '') + ' · Validación: ' + esc(UI.nameOf(CFG.VALIDATION, s.validation)) + '</p>' + (isN(s.expectedRed) ? '<p>Reducción esperada: ' + fmt(s.expectedRed, 0) + ' % (estimación)</p>' : '') + (v.ok ? '<p>Antes ' + fmt(v.before, 2) + ' → después ' + fmt(v.after, 2) + ' ' + esc(v.unit) + ' (' + U.fmtPct(v.pct) + ')' + (v.concurrent.length ? ' · efecto conjunto con otras soluciones' : '') + '</p>' : '') + (s.std.procedure ? '<p><strong>Estandarización:</strong> ' + esc(s.std.procedure) + '</p>' : '') + '</div>'; }).join('');
+  }
+  function sectionHtml(s) {
+    const o = s.opt || {};
+    let body = '';
+    if (s.type === 'text') body = '<div class="r-text">' + esc(s.text).replace(/\n/g, '<br>') + '</div>';
+    else if (s.type === 'kpis') body = kpiBlock(o.kpis);
+    else if (s.type === 'chart') { const ch = Charts.get(o.chart, { width: 860, key: o.key }); body = ch.empty ? '<p class="r-note">' + esc(ch.empty) + '</p>' : (ch.legend || '') + ch.svg + (o.withTable ? ch.table : '') + (ch.note ? '<p class="r-note">' + ch.note + '</p>' : ''); }
+    else if (s.type === 'table') body = tableBlock(o);
+    else if (s.type === 'layout') body = Layout.staticSvg();
+    else if (s.type === 'log') { const ls = S.log.filter((x) => Calc.inRange(x.date, o.from, o.to)).sort((a, b) => U.cmpStr(a.date, b.date)); body = ls.length ? ls.map((x) => '<div class="r-log"><strong>' + U.fmtDate(x.date) + (isN(x.hours) ? ' · ' + fmt(x.hours, 1) + ' h' : '') + '</strong>' + ['activities|Actividades', 'meetings|Reuniones', 'decisions|Decisiones', 'results|Resultados', 'obs|Observaciones', 'next|Próximos pasos'].map((y) => { const [k, l] = y.split('|'); return x[k] ? '<p><em>' + l + ':</em> ' + esc(x[k]) + '</p>' : ''; }).join('') + '</div>').join('') : '<p class="r-note">Sin entradas de bitácora en el intervalo.</p>'; }
+    else if (s.type === 'problem') body = problemBlock(o.problemId);
+    else if (s.type === 'solutions') body = solutionsBlock(o.problemId);
+    return '<section class="r-sec">' + (s.title ? '<h2>' + esc(s.title) + '</h2>' : '') + (s.type !== 'text' && s.text ? '<div class="r-text">' + esc(s.text).replace(/\n/g, '<br>') + '</div>' : '') + body + '</section>';
+  }
+  function filtersText() {
+    const f = S.filters; const parts = [];
+    if (f.machines.length) parts.push('Máquinas: ' + f.machines.map((id) => (Entities.machine(id) || {}).name).join(', '));
+    if (f.periods.length) parts.push('Períodos: ' + f.periods.map((id) => (U.byId(S.fy27.periods, id) || {}).name).join(', '));
+    if (f.types.length) parts.push('Tipos: ' + f.types.map((t) => UI.nameOf(CFG.TYPES, t)).join(', '));
+    if (f.problems.length) parts.push(f.problems.length + ' problema(s) seleccionados');
+    if (f.lines.length) parts.push(f.lines.length + ' línea(s)');
+    return parts.length ? parts.join(' · ') : 'Sin filtros (todos los datos)';
+  }
+  function render(d) {
+    const c = d.cover;
+    return '<article class="report"><header class="r-cover">' + (c.logo ? '<img class="r-logo" src="' + LOGO + '" alt="Simplot Argentina">' : '') + '<h1>' + esc(c.title) + '</h1><p class="r-sub">' + esc(c.subtitle) + '</p><p class="r-meta">' + (c.author ? esc(c.author) + ' · ' : '') + U.fmtDate(c.date) + '</p><p class="r-meta">Filtros: ' + esc(filtersText()) + ' · Generado: ' + U.fmtDateTime(Date.now()) + '</p></header>' +
+      d.sections.filter((s) => !s.hidden).map(sectionHtml).join('') + '<footer class="r-foot">PPP Empaque · Documento interno. Las proyecciones y estimaciones se identifican como tales.</footer></article>';
+  }
+
+  /* ---------- Editor ---------- */
+  function editor() {
+    const d = U.byId(S.reports.drafts, st.sel.draft);
+    if (!d) return list();
+    const k = 'draft:' + d.id + ':';
+    const secs = d.sections.map((s, i) => {
+      const o = s.opt || {}; const sk = k + 'sections.' + i + '.';
+      let extra = '';
+      if (s.type === 'chart') extra = UI.field('Gráfico', sk + 'opt.chart', o.chart, 'select', { list: Object.entries(Charts.REG).map(([id, r]) => ({ id, name: r.name })) }) + UI.field('Incluir tabla equivalente', sk + 'opt.withTable', o.withTable, 'bool');
+      if (s.type === 'table') extra = UI.field('Tabla', sk + 'opt.table', o.table, 'select', { list: TABLES }) + (o.table === 'eventos' ? '<div class="grid2 tight">' + UI.field('Desde', sk + 'opt.from', o.from, 'date') + UI.field('Hasta', sk + 'opt.to', o.to, 'date') + '</div>' : '');
+      if (s.type === 'log') extra = '<div class="grid2 tight">' + UI.field('Desde', sk + 'opt.from', o.from, 'date') + UI.field('Hasta', sk + 'opt.to', o.to, 'date') + '</div>';
+      if (s.type === 'problem' || s.type === 'solutions') extra = UI.field('Problema', sk + 'opt.problemId', o.problemId, 'select', { list: Entities.activeProblems().map((p) => ({ id: p.id, name: Entities.machine(p.machineId).name + ' · ' + Entities.problemLabel(p) })), empty: s.type === 'solutions' ? 'Todos' : 'Elegir…' });
+      if (s.type === 'kpis') extra = '<div class="fopts">' + KPI_DEFS.map((x) => '<label class="chk"><input type="checkbox" data-act="repKpi" data-d="' + d.id + '" data-i="' + i + '" data-k="' + x[0] + '"' + ((o.kpis || []).includes(x[0]) ? ' checked' : '') + '><span>' + esc(x[1]) + '</span></label>').join('') + '</div>';
+      return '<li class="rsec' + (s.hidden ? ' off' : '') + '" draggable="true" data-rsec="' + i + '"><header><span class="grip" title="Arrastrar para reordenar">⋮⋮</span><em>' + esc(UI.nameOf(SEC_TYPES, s.type)) + '</em>' + UI.field('', sk + 'title', s.title, 'text', { bare: true, aria: 'Título de la sección' }) +
+        iconBtn('chevU', 'repMove', 'Subir', { d: d.id, i, m: -1 }) + iconBtn('chevD', 'repMove', 'Bajar', { d: d.id, i, m: 1 }) + iconBtn(s.hidden ? 'eyeOff' : 'eye', 'repHide', s.hidden ? 'Mostrar' : 'Ocultar', { d: d.id, i }) + iconBtn('trash', 'repDel', 'Quitar sección', { d: d.id, i }) + '</header>' +
+        '<div class="rsec-b">' + UI.field(s.type === 'text' ? 'Texto' : 'Texto introductorio (opcional)', sk + 'text', s.text, 'textarea', { rows: s.type === 'text' ? 4 : 2 }) + extra + '</div></li>';
+    }).join('');
+    return '<div class="row-ctl">' + btn('Volver', 'repBack', { icon: 'chevL', cls: 'ghost sm' }) + '<strong>' + esc(d.title) + '</strong><span class="muted small">' + esc(UI.nameOf(TEMPLATES, d.template)) + '</span></div>' +
+      '<fieldset class="fgroup"><legend>Portada</legend><div class="grid3">' + UI.field('Título', k + 'cover.title', d.cover.title, 'text') + UI.field('Subtítulo', k + 'cover.subtitle', d.cover.subtitle, 'text') + UI.field('Autor', k + 'cover.author', d.cover.author, 'person') + UI.field('Fecha', k + 'cover.date', d.cover.date, 'date') + UI.field('Nombre del borrador', k + 'title', d.title, 'text') + UI.field('Incluir logo', k + 'cover.logo', d.cover.logo, 'bool') + '</div></fieldset>' +
+      '<ol class="rsecs">' + secs + '</ol><div class="row-ctl"><select id="rep-add" aria-label="Tipo de sección">' + opts(SEC_TYPES, 'text') + '</select>' + btn('Agregar sección', 'repAdd', { icon: 'plus', cls: 'sm', data: { d: d.id } }) + '</div>' +
+      '<p class="note">Los gráficos, tablas e indicadores usan los filtros globales activos: ' + esc(filtersText()) + '.</p>';
+  }
+  function list() {
+    const drafts = S.reports.drafts.map((d) => '<li><button type="button" class="lst-i" data-act="repOpen" data-id="' + d.id + '"><span class="lst-t">' + esc(d.title) + '<em>' + esc(UI.nameOf(TEMPLATES, d.template)) + ' · ' + d.sections.length + ' secciones</em></span></button>' + iconBtn('copy', 'repDup', 'Duplicar', { id: d.id }) + iconBtn('trash', 'repDelDraft', 'Eliminar borrador', { id: d.id }) + '</li>').join('');
+    const hist = S.reports.history.slice().reverse().map((h) => '<li><button type="button" class="lst-i" data-act="repView" data-id="' + h.id + '"><span class="lst-t">' + esc(h.title) + '<em>Guardado ' + U.fmtDateTime(h.date) + ' · inmutable</em></span></button>' + iconBtn('copy', 'repFromHist', 'Duplicar como nueva versión editable', { id: h.id }) + iconBtn('trash', 'repDelHist', 'Eliminar informe histórico', { id: h.id }) + '</li>').join('');
+    return '<h4>Nuevo informe desde plantilla</h4><div class="tpls">' + TEMPLATES.map((t) => btn(t.name, 'repNew', { icon: 'report', cls: 'tpl', data: { t: t.id } })).join('') + '</div>' +
+      '<div class="grid2"><div><h4>Borradores editables</h4>' + (drafts ? '<ul class="lst">' + drafts + '</ul>' : UI.empty('Sin borradores.')) + '</div><div><h4>Informes históricos</h4>' + (hist ? '<ul class="lst">' + hist + '</ul>' : UI.empty('Sin informes guardados.')) + '<p class="note">Un informe histórico conserva el contenido y los datos usados al guardarlo; no cambia aunque se modifiquen los registros.</p></div></div>';
+  }
+  function foot() {
+    const d = U.byId(S.reports.drafts, st.sel.draft);
+    return d ? btn('Vista previa', 'repPreview', { icon: 'eye', cls: 'ghost' }) + btn('Imprimir / PDF', 'repPrint', { icon: 'print', cls: 'ghost' }) + btn('Guardar como histórico', 'repSave', { icon: 'save', cls: 'primary' }) : btn('Cerrar', 'closeModal', { cls: 'primary' });
+  }
+  function open() { UI.modal({ kind: 'reports', title: 'Generador de informes', icon: 'report', xl: true, noFocus: true, render: editor, foot }); }
+
+  function printHtml(html) {
+    const root = document.getElementById('print-root');
+    root.innerHTML = html; document.body.classList.add('printing');
+    const done = () => { document.body.classList.remove('printing'); root.innerHTML = ''; window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    setTimeout(() => { try { window.print(); } catch (e) { UI.toast('La impresión no está disponible en este navegador.', 'error'); } setTimeout(() => { if (!window.matchMedia || !window.matchMedia('print').matches) { /* algunos navegadores no emiten afterprint */ } }, 100); }, 50);
+  }
+  function preview(html, title, extraFoot) {
+    UI.modal({ title, icon: 'eye', xl: true, noFocus: true, render: () => '<div class="preview-wrap">' + html + '</div>', foot: (extraFoot || '') + btn('Imprimir / PDF', '__printPreview', { icon: 'print', cls: 'ghost' }) + btn('Cerrar', 'closeModal', { cls: 'primary' }) });
+    UI.actions.__printPreview = () => printHtml(html);
+  }
+
+  Object.assign(UI.actions, {
+    openReports: () => { st.sel.draft = null; open(); },
+    repNew: (el) => { const d = fromTemplate(el.dataset.t); S.reports.drafts.push(d); st.sel.draft = d.id; App.commit('Informe'); },
+    repOpen: (el) => { st.sel.draft = el.dataset.id; UI.renderModals(); },
+    repBack: () => { st.sel.draft = null; UI.renderModals(); },
+    repDup: (el) => { const d = U.clone(U.byId(S.reports.drafts, el.dataset.id)); d.id = U.uid('rep'); d.title += ' (copia)'; d.sections.forEach((s) => { s.id = U.uid('sec'); }); S.reports.drafts.push(d); App.commit('Informe'); },
+    repDelDraft: async (el) => { if (!(await UI.confirm('¿Eliminar este borrador?', { danger: true }))) return; S.reports.drafts = S.reports.drafts.filter((d) => d.id !== el.dataset.id); App.commit('Informe'); },
+    repAdd: (el) => { const d = U.byId(S.reports.drafts, el.dataset.d); const t = document.getElementById('rep-add').value; const o = t === 'chart' ? { chart: 'g_pareto' } : t === 'table' ? { table: 'problemas' } : t === 'kpis' ? { kpis: S.dashboard.kpis.slice() } : t === 'log' ? { from: U.addDays(U.todayISO(), -7), to: U.todayISO() } : {}; d.sections.push(sec(t, UI.nameOf(SEC_TYPES, t), { opt: o })); App.commit('Informe'); },
+    repMove: (el) => { const d = U.byId(S.reports.drafts, el.dataset.d); const i = Number(el.dataset.i), j = i + Number(el.dataset.m); if (j < 0 || j >= d.sections.length) return; const t = d.sections[i]; d.sections[i] = d.sections[j]; d.sections[j] = t; App.commit('Informe'); },
+    repHide: (el) => { const d = U.byId(S.reports.drafts, el.dataset.d); d.sections[Number(el.dataset.i)].hidden = !d.sections[Number(el.dataset.i)].hidden; App.commit('Informe'); },
+    repDel: async (el) => { if (!(await UI.confirm('¿Quitar esta sección del informe?', { danger: true }))) return; const d = U.byId(S.reports.drafts, el.dataset.d); d.sections.splice(Number(el.dataset.i), 1); App.commit('Informe'); },
+    repKpi: (el) => { const d = U.byId(S.reports.drafts, el.dataset.d); const o = d.sections[Number(el.dataset.i)].opt; o.kpis = o.kpis || []; const i = o.kpis.indexOf(el.dataset.k); if (i >= 0) o.kpis.splice(i, 1); else o.kpis.push(el.dataset.k); App.commit('Informe'); },
+    repPreview: () => { const d = U.byId(S.reports.drafts, st.sel.draft); preview(render(d), 'Vista previa · ' + d.title); },
+    repPrint: () => { const d = U.byId(S.reports.drafts, st.sel.draft); printHtml(render(d)); },
+    repSave: () => {
+      const d = U.byId(S.reports.drafts, st.sel.draft);
+      const html = render(d);
+      const ag = Calc.aggregate(UI.fProblems(), UI.fPeriods());
+      S.reports.history.push({ id: U.uid('rh'), date: Date.now(), title: d.title + ' · ' + U.fmtDate(U.todayISO()), template: d.template, html,
+        data: { draft: U.clone(d), filters: U.clone(S.filters), settings: U.clone(S.settings), indicators: { B: ag.B, A: ag.A, red: ag.red, avoided: ag.avoided, scope: Charts.scopeText(ag) }, problems: U.clone(UI.fProblems().map((p) => ({ id: p.id, title: p.title, fy26: p.fy26, status: p.status }))), fy27: U.clone(S.fy27), layout: S.reports && d.sections.some((s) => s.type === 'layout') ? Layout.capture() : null } });
+      App.commit('Informe histórico', { immediate: true }); UI.toast('Informe histórico guardado (inmutable).', 'ok');
+    },
+    repView: (el) => { const h = U.byId(S.reports.history, el.dataset.id); preview(h.html, h.title + ' (histórico)'); },
+    repFromHist: (el) => { const h = U.byId(S.reports.history, el.dataset.id); const d = U.clone(h.data.draft); d.id = U.uid('rep'); d.title = d.title + ' (nueva versión)'; d.sections.forEach((s) => { s.id = U.uid('sec'); }); S.reports.drafts.push(d); st.sel.draft = d.id; App.commit('Informe'); UI.toast('Se creó un borrador editable a partir del histórico.', 'ok'); },
+    repDelHist: async (el) => { if (!(await UI.confirm('¿Eliminar definitivamente este informe histórico?', { danger: true, detail: 'Se crea una versión previa.' }))) return; await App.snapshot('Antes de eliminar informe histórico', 'Informes'); S.reports.history = S.reports.history.filter((h) => h.id !== el.dataset.id); App.commit('Informe'); }
+  });
+  // Reordenamiento de secciones por arrastre (alternativa accesible: flechas).
+  let dragI = null;
+  document.addEventListener('dragstart', (ev) => { const li = ev.target.closest && ev.target.closest('[data-rsec]'); if (li) { dragI = Number(li.dataset.rsec); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', 'rsec'); } });
+  document.addEventListener('dragover', (ev) => { if (dragI !== null && ev.target.closest && ev.target.closest('[data-rsec]')) ev.preventDefault(); });
+  document.addEventListener('drop', (ev) => {
+    const li = ev.target.closest && ev.target.closest('[data-rsec]'); if (dragI === null || !li) return; ev.preventDefault();
+    const d = U.byId(S.reports.drafts, st.sel.draft); const j = Number(li.dataset.rsec);
+    if (d && j !== dragI) { const [x] = d.sections.splice(dragI, 1); d.sections.splice(j, 0, x); App.commit('Informe'); }
+    dragI = null;
+  });
+
+  /* ---------- Modo presentación ---------- */
+  const PRES_ITEMS = () => [{ id: 'kpis', name: 'Indicadores principales' }, { id: 'acciones', name: 'Tabla ¿Las acciones funcionan?' }, { id: 'layout', name: 'Layout de planta' }].concat(Object.entries(Charts.REG).map(([id, r]) => ({ id, name: r.name })));
+  function slide(id) {
+    if (id === 'kpis') return { title: 'Indicadores principales', html: kpiBlock(S.dashboard.kpis) };
+    if (id === 'acciones') return { title: '¿Las acciones funcionan?', html: Views.actionsTable() };
+    if (id === 'layout') return { title: 'Layout de planta', html: Layout.staticSvg() };
+    const ch = Charts.get(id, { width: Math.min(1300, window.innerWidth - 80) });
+    return { title: ch.title, html: ch.empty ? Chart.empty(ch.empty) : (ch.legend || '') + ch.svg + (ch.note ? '<p class="note">' + ch.note + '</p>' : ''), sub: ch.sub };
+  }
+  function renderPres() {
+    const el = document.getElementById('pres'); const p = st.presentation; if (!el || !p) return;
+    const items = S.presentation.items; if (!items.length) { el.innerHTML = '<div class="pres-in"><p>Sin visualizaciones seleccionadas.</p>' + btn('Salir', 'exitPresentation', { cls: 'primary' }) + '</div>'; return; }
+    p.i = U.clamp(p.i, 0, items.length - 1);
+    const s = slide(items[p.i]);
+    el.innerHTML = '<div class="pres-in"><header><img src="' + LOGO + '" alt="Simplot Argentina" class="pres-logo"><div><h2>' + esc(s.title) + '</h2><p>' + esc(s.sub || '') + ' · Filtros: ' + esc(filtersText()) + '</p></div><span class="grow"></span><span class="muted">' + (p.i + 1) + ' / ' + items.length + '</span>' + iconBtn('chevL', 'presPrev', 'Anterior (←)') + iconBtn('chevR', 'presNext', 'Siguiente (→)') + iconBtn('x', 'exitPresentation', 'Salir (Esc)') + '</header><div class="pres-body">' + s.html + '</div></div>';
+  }
+  Object.assign(UI.actions, {
+    openPresentation: () => {
+      UI.modal({ title: 'Modo presentación', icon: 'present', wide: true, render: () => '<p class="muted small">Elija y ordene las visualizaciones. Navegación con ← → y salida con Esc.</p><ul class="sortlist">' + S.presentation.items.map((id, i) => '<li><span>' + (i + 1) + '. ' + esc((PRES_ITEMS().find((x) => x.id === id) || {}).name || id) + '</span>' + iconBtn('chevU', 'presMove', 'Subir', { i, d: -1 }) + iconBtn('chevD', 'presMove', 'Bajar', { i, d: 1 }) + iconBtn('x', 'presToggle', 'Quitar', { id }) + '</li>').join('') + '</ul><h4>Agregar</h4><div class="fopts">' + PRES_ITEMS().filter((x) => !S.presentation.items.includes(x.id)).map((x) => '<button type="button" class="pchip" data-act="presToggle" data-id="' + x.id + '">+ ' + esc(x.name) + '</button>').join('') + '</div>', foot: btn('Cancelar', 'closeModal', { cls: 'ghost' }) + btn('Iniciar presentación', 'startPresentation', { icon: 'present', cls: 'primary' }) });
+    },
+    presToggle: (el) => { const a = S.presentation.items; const i = a.indexOf(el.dataset.id); if (i >= 0) a.splice(i, 1); else a.push(el.dataset.id); App.commit('Presentación'); },
+    presMove: (el) => { const a = S.presentation.items; const i = Number(el.dataset.i), j = i + Number(el.dataset.d); if (j < 0 || j >= a.length) return; const t = a[i]; a[i] = a[j]; a[j] = t; App.commit('Presentación'); },
+    startPresentation: () => {
+      UI.closeModal(); st.presentation = { i: 0 }; document.body.classList.add('presenting');
+      const el = document.getElementById('pres'); el.hidden = false; renderPres();
+      try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { /* vista dentro de la página */ }); } catch (e) { /* sin pantalla completa */ }
+    },
+    presNext: () => { if (!st.presentation) return; st.presentation.i++; renderPres(); },
+    presPrev: () => { if (!st.presentation) return; st.presentation.i--; renderPres(); },
+    exitPresentation: () => { st.presentation = null; document.body.classList.remove('presenting'); const el = document.getElementById('pres'); el.hidden = true; el.innerHTML = ''; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* nada */ } }
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && st.presentation) { /* se mantiene la vista en página */ } });
+
+  return { fromTemplate, render, TEMPLATES, renderPres, printHtml };
+})();

@@ -1,0 +1,12 @@
+{
+  "name": "ppp-empaque-dev",
+  "private": true,
+  "description": "Herramientas de desarrollo y pruebas de PPP Empaque. No son necesarias para ejecutar ppp-empaque.html.",
+  "scripts": {
+    "build": "node tools/build.js",
+    "test": "node tests/unit.test.js && node tests/browser.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.0"
+  }
+}
