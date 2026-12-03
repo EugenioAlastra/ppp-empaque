@@ -23,7 +23,7 @@ const Valid = (() => {
       else ids.add(x.id);
     });
     chk(d.machines, 'máquinas'); chk(d.lines, 'líneas'); chk(d.problems, 'problemas');
-    chk(d.solutions, 'soluciones'); chk(d.events, 'eventos'); chk(d.sessions, 'sesiones');
+    chk(d.solutions, 'soluciones'); chk(d.ideas, 'ideas'); chk(d.events, 'eventos'); chk(d.sessions, 'sesiones');
     const mIds = new Set((d.machines || []).map((m) => m.id));
     const pIds = new Set((d.problems || []).map((p) => p.id));
     (d.lines || []).forEach((l) => { if (!mIds.has(l.machineId)) errs.push('Línea ' + l.id + ' referencia una máquina inexistente.'); });
@@ -60,7 +60,7 @@ const Migrate = (() => {
     const from = d.schema || 0;
     // Colecciones de nivel superior y configuraciones.
     ['meta', 'settings', 'fy27', 'score', 'plan', 'scenarios', 'reports', 'dashboard', 'filters', 'presentation', 'ui'].forEach((k) => { d[k] = fill(d[k], def[k]); });
-    ['sectors', 'flows', 'deps', 'events', 'sessions', 'solutions', 'people', 'log', 'discrepancyNotes', 'spcBaselines'].forEach((k) => { if (!Array.isArray(d[k])) d[k] = []; });
+    ['sectors', 'flows', 'deps', 'events', 'sessions', 'solutions', 'people', 'log', 'discrepancyNotes', 'spcBaselines', 'ideas'].forEach((k) => { if (!Array.isArray(d[k])) d[k] = []; });
     d.settings.rankWeights = fill(d.settings.rankWeights, def.settings.rankWeights);
     d.settings.econ = fill(d.settings.econ, def.settings.econ);
     // Entidades: completar campos de cada registro.
@@ -74,6 +74,7 @@ const Migrate = (() => {
     d.lines.forEach((l, i) => { if (!l.layout) l.layout = { x: 60 + i * 10, y: 80, w: 56, h: 120, rot: 0 }; });
     d.solutions.forEach((s) => { const sd = Entities.solutionDefaults(); Object.keys(sd).forEach((k) => { if (s[k] === undefined) s[k] = U.clone(sd[k]); }); });
     d.events.forEach((e) => { if (!Array.isArray(e.lineIds)) e.lineIds = []; if (!e.scope) e.scope = 'maquina'; });
+    d.ideas.forEach((x) => { ['lineIds', 'tags', 'problemIds', 'solutionIds'].forEach((k) => { if (!Array.isArray(x[k])) x[k] = []; }); if (typeof x.text !== 'string') x.text = ''; if (!x.priority) x.priority = 'media'; if (x.notes === undefined) x.notes = ''; x.discarded = !!x.discarded; });
     d.dashboard.widgets = (d.dashboard.widgets || []).filter((w) => WIDGET_DEFS.some((x) => x[0] === w.id));
     WIDGET_DEFS.forEach((w) => { if (!d.dashboard.widgets.some((x) => x.id === w[0])) d.dashboard.widgets.push({ id: w[0], visible: true }); });
     if (from < 1) { /* Esquema 0 → 1: sin cambios estructurales adicionales. */ }

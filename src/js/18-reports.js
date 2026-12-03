@@ -15,7 +15,7 @@ const Reports = (() => {
     { id: 'text', name: 'Texto' }, { id: 'kpis', name: 'Indicadores (KPIs)' }, { id: 'chart', name: 'Gráfico' }, { id: 'table', name: 'Tabla' },
     { id: 'layout', name: 'Layout de planta' }, { id: 'log', name: 'Bitácora' }, { id: 'problem', name: 'Problema (análisis)' }, { id: 'solutions', name: 'Soluciones' }
   ];
-  const TABLES = [{ id: 'acciones', name: '¿Las acciones funcionan?' }, { id: 'problemas', name: 'Listado de problemas' }, { id: 'soluciones', name: 'Listado de soluciones' }, { id: 'eventos', name: 'Eventos de campo del período' }, { id: 'pendientes', name: 'Pendientes' }];
+  const TABLES = [{ id: 'acciones', name: '¿Las acciones funcionan?' }, { id: 'problemas', name: 'Listado de problemas' }, { id: 'soluciones', name: 'Listado de soluciones' }, { id: 'eventos', name: 'Eventos de campo del período' }, { id: 'pendientes', name: 'Pendientes' }, { id: 'ideas', name: 'Banco de ideas' }];
   const sec = (type, title, o = {}) => Object.assign({ id: U.uid('sec'), type, title, text: '', hidden: false, opt: {} }, o);
 
   function fromTemplate(t) {
@@ -57,6 +57,7 @@ const Reports = (() => {
     if (o.table === 'soluciones') return Chart.table(['Solución', 'Problema', 'Responsable', 'Ejecución', 'Aprobación', 'Validación'], S.solutions.map((s) => [s.desc || '—', Entities.problemLabel(Entities.problem(s.problemId)), s.owner || '—', UI.nameOf(CFG.EXEC_STATUS, s.execStatus), UI.nameOf(CFG.APPROVAL, s.approval.status), UI.nameOf(CFG.VALIDATION, s.validation)]));
     if (o.table === 'eventos') return Chart.table(['Fecha', 'Máquina', 'Problema', 'Alcance', 'Turno', 'Minutos', 'Observaciones'], S.events.filter((e) => Calc.inRange(e.date, o.from, o.to)).sort((a, b) => U.cmpStr(a.date + a.time, b.date + b.time)).map((e) => [U.fmtDate(e.date) + ' ' + (e.time || ''), Entities.machine(e.machineId).name, Entities.problemLabel(Entities.problem(e.problemId)), e.scope === 'linea' ? 'Línea' : 'Máquina', String(e.shift), fmt(e.minutes, 0), e.obs || '']));
     if (o.table === 'pendientes') return Chart.table(['Actividad', 'Responsable', 'Prioridad', 'Fecha límite', 'Estado'], S.plan.todos.map((t) => [t.text, t.owner || '—', UI.nameOf(CFG.PRIORITY, t.priority), U.fmtDate(t.due), UI.nameOf(CFG.TODO_STATUS, t.status)]));
+    if (o.table === 'ideas') return Chart.table(['Fecha', 'Idea', 'Máquina', 'Tipo', 'Etiquetas', 'Prioridad', 'Estado'], (S.ideas || []).filter((x) => !x.discarded).map((x) => [U.fmtDate(x.date), x.text, x.machineId ? Entities.machine(x.machineId).name : '—', x.type ? UI.nameOf(CFG.TYPES, x.type) : '—', x.tags.join(', ') || '—', UI.nameOf(CFG.PRIORITY, x.priority), UI.nameOf(Ideas.STATUS, Ideas.status(x))]), { leftAll: true });
     return '';
   }
   function problemBlock(id) {

@@ -202,7 +202,7 @@ const UI = (() => {
       '<div class="brand"><span class="logo-box"><img src="' + LOGO + '" alt="Simplot Argentina"></span><div class="brand-t"><strong>PPP EMPAQUE</strong><small>MEJORA CONTINUA</small></div></div>' +
       '<div class="tb-search"><span class="srch">' + ic('search') + '<input id="gsearch" type="search" placeholder="Buscar máquinas, líneas, problemas, responsables…" aria-label="Búsqueda global" autocomplete="off"></span><div id="gresults" class="gresults" hidden></div></div>' +
       '<div class="tb-act"><span class="offline-pill" title="Funciona sin conexión. No se realizan solicitudes de red.">' + ic('shield') + 'Offline</span><span id="save-state" class="save-state"></span>' +
-      iconBtn('filter', 'openFilters', 'Filtros globales') + iconBtn('report', 'openReports', 'Generador de informes') + iconBtn('present', 'openPresentation', 'Modo presentación') +
+      iconBtn('bulb', 'openQuickIdea', 'Idea rápida') + iconBtn('filter', 'openFilters', 'Filtros globales') + iconBtn('report', 'openReports', 'Generador de informes') + iconBtn('present', 'openPresentation', 'Modo presentación') +
       iconBtn('backup', 'openBackups', 'Respaldos y versiones') + iconBtn('gear', 'openSettings', 'Configuración') + '</div></div>' +
       '<nav class="tabs" role="tablist" aria-label="Secciones principales"><div class="tabs-in">' + TABS.map((t) => '<button type="button" role="tab" class="tab" data-act="tab" data-val="' + t.id + '" id="tab-' + t.id + '">' + ic(t.icon) + '<span>' + t.name + '</span></button>').join('') + '</div></nav></header>' +
       '<div id="temp-banner" class="temp-banner" hidden></div>' +
@@ -230,6 +230,7 @@ const UI = (() => {
     const dl = document.getElementById('dl-people'); if (dl) dl.innerHTML = S.people.map((n) => '<option value="' + esc(n) + '">').join('');
     document.querySelectorAll('[data-keep-scroll]').forEach((el) => { const s = scrollers[el.dataset.keepScroll]; if (s) { el.scrollLeft = s[0]; el.scrollTop = s[1]; } });
     if (key) { const el = document.querySelector(key); if (el && el !== document.activeElement) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange && el.type === 'text') try { el.setSelectionRange(sel[0], sel[1]); } catch (e) { /* no aplica */ } } }
+    document.querySelectorAll('.subtabs, .tabs-in').forEach((bar) => { const on = bar.querySelector('.on'); if (on && (on.offsetLeft < bar.scrollLeft || on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth)) bar.scrollLeft = on.offsetLeft - 12; });
     if (st.tab === 'planta' && typeof Layout !== 'undefined') Layout.mount();
     saveIndicator();
   }
@@ -248,6 +249,7 @@ const UI = (() => {
     if (kind === 'machine' || kind === 'line') { st.sel.planta = { kind, id }; st.modal = []; return go('planta'); }
     if (kind === 'tab') { st.modal = []; return go(id, extra); }
     if (kind === 'period') { st.sel.period = id; st.modal = []; return go('carga', 'fy27'); }
+    if (kind === 'idea') { UI.st.modal = []; UI.st.ideaFilter = { q: '', status: 'todas', machineId: '', tag: '' }; go('trabajo', 'ideas'); setTimeout(() => { const el = document.getElementById('idea_' + id); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('focus'); } }, 60); return; }
     if (kind === 'event') { st.sel.editEvent = id; st.modal = []; return go('trabajo', 'registro'); }
   }
 
@@ -275,6 +277,7 @@ const UI = (() => {
     S.machines.forEach((x) => { if (m(x.name)) res.push(['Máquina', x.name, 'machine:' + x.id]); });
     S.lines.forEach((x) => { if (m(x.name) || m(Entities.lineName(x.id))) res.push(['Línea', Entities.lineName(x.id), 'line:' + x.id]); });
     S.problems.forEach((x) => { if (Entities.real(x) && (m(x.title) || m(x.desc))) res.push(['Problema' + (x.archived ? ' (archivado)' : ''), Entities.problemLabel(x) + ' · ' + Entities.machine(x.machineId).name, 'problem:' + x.id]); });
+    (S.ideas || []).forEach((x) => { if (m(x.text) || m(x.notes) || x.tags.some(m)) res.push(['Idea', x.text.slice(0, 90), 'idea:' + x.id]); });
     S.solutions.forEach((x) => { if (m(x.desc) || m(x.owner)) res.push(['Solución', (x.desc || '(sin descripción)') + (x.owner ? ' · ' + x.owner : ''), 'solution:' + x.id]); });
     S.people.forEach((n) => { if (m(n)) { S.problems.filter((p) => p.owner === n && Entities.real(p)).forEach((p) => res.push(['Responsable', n + ' → ' + Entities.problemLabel(p), 'problem:' + p.id])); } });
     box.innerHTML = res.length ? res.slice(0, 30).map((r, i) => '<button type="button" class="gr" data-nav="' + esc(r[2]) + '" data-fk="gr' + i + '"><em>' + esc(r[0]) + '</em><span>' + esc(r[1]) + '</span></button>').join('') : '<div class="gr none">Sin resultados para “' + esc(q) + '”.</div>';

@@ -52,6 +52,6 @@
   }
 
   /* Exposición controlada para pruebas automatizadas (no modifica datos por sí misma). */
-  window.PPP = { get S() { return S; }, set S(v) { S = v; }, U, CFG, Calc, Score, SPC, Store, Backup, Valid, Migrate, Entities, App, UI, Charts, Chart, Layout, Reports, Views, Sol, defaultState, newProblem, boot };
+  window.PPP = { get S() { return S; }, set S(v) { S = v; }, U, CFG, Calc, Score, SPC, Store, Backup, Valid, Migrate, Entities, App, UI, Charts, Chart, Layout, Reports, Views, Sol, Ideas, defaultState, newProblem, boot };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

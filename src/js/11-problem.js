@@ -192,7 +192,7 @@ const Sol = (() => {
   }
   function tSol(p) {
     const sols = S.solutions.filter((s) => s.problemId === p.id);
-    return '<div class="row-ctl">' + btn('Agregar solución', 'addSolution', { icon: 'plus', cls: 'primary', data: { id: p.id } }) + '<span class="muted small">Cada solución es independiente. Varias soluciones simultáneas se evalúan como efecto conjunto.</span></div>' + (sols.length ? sols.map(solCard).join('') : UI.empty('Sin soluciones registradas.', 'bulb'));
+    return '<div class="row-ctl">' + btn('Agregar solución', 'addSolution', { icon: 'plus', cls: 'primary', data: { id: p.id } }) + '<span class="muted small">Cada solución es independiente. Varias soluciones simultáneas se evalúan como efecto conjunto.</span></div>' + (sols.length ? sols.map(solCard).join('') : UI.empty('Sin soluciones registradas.', 'bulb')) + Ideas.problemBlock(p);
   }
   Views.solCard = solCard;
 
@@ -227,7 +227,7 @@ const Sol = (() => {
     delEvidence: async (el) => { if (!(await UI.confirm('¿Eliminar esta evidencia?', { danger: true }))) return; Entities.problem(el.dataset.id).evidence.splice(Number(el.dataset.i), 1); App.commit('Evidencia'); },
     confirmEval: (el) => { const p = Entities.problem(el.dataset.id); const e = Score.confirm(p, p.evalComment); if (e) { p.evalComment = ''; App.commit('Evaluación'); UI.toast('Evaluación confirmada: Score ' + fmt(e.score, 1), 'ok'); } else UI.toast('El Score está pendiente: complete todos los criterios con peso.', 'error'); },
     addSolution: (el) => { const s = Entities.addSolution(el.dataset.id); st.sel.focusSol = s.id; App.commit('Solución'); },
-    delSolution: async (el) => { if (!(await UI.confirm('¿Eliminar esta solución?', { danger: true, detail: 'Se crea una versión previa.' }))) return; await App.snapshot('Antes de eliminar solución', 'Soluciones'); S.solutions = S.solutions.filter((s) => s.id !== el.dataset.id); App.commit('Solución'); }
+    delSolution: async (el) => { if (!(await UI.confirm('¿Eliminar esta solución?', { danger: true, detail: 'Se crea una versión previa.' }))) return; await App.snapshot('Antes de eliminar solución', 'Soluciones'); S.solutions = S.solutions.filter((s) => s.id !== el.dataset.id); Ideas.cleanup(); App.commit('Solución'); }
   });
 
   /* Al validar como eficaz, se fija la referencia para detectar reincidencias. */

@@ -7,7 +7,7 @@
   const esc = U.esc, fmt = U.fmt, isN = U.isNum, ic = U.icon;
   const { card, btn, iconBtn, field, opts } = UI;
   const st = UI.st;
-  const SUBS = [['registro', 'Registrar parada', 'plus'], ['sesiones', 'Sesiones de observación', 'eye'], ['seguimiento', 'Seguimiento semanal', 'calendar'], ['checklist', 'Checklist diario', 'check'], ['bitacora', 'Bitácora', 'book']];
+  const SUBS = [['registro', 'Registrar parada', 'plus'], ['sesiones', 'Sesiones de observación', 'eye'], ['seguimiento', 'Seguimiento semanal', 'calendar'], ['checklist', 'Checklist diario', 'check'], ['bitacora', 'Bitácora', 'book'], ['ideas', 'Ideas', 'bulb']];
 
   /* Borrador del formulario (no persiste como dato operativo hasta registrar). */
   const draft = () => (st.evDraft = st.evDraft || { date: U.todayISO(), time: '', machineId: (Entities.machinesSorted()[0] || {}).id, problemId: '', scope: 'maquina', lineIds: [], minutes: '', shift: '', obs: '', cause: '' });
@@ -80,7 +80,7 @@
     return card('Bitácora profesional', '<div class="row-ctl">' + btn('Nueva entrada', 'addLog', { icon: 'plus', cls: 'primary' }) + '<label class="srch">' + ic('search') + '<input type="search" placeholder="Filtrar bitácora" data-inp="logFilter" data-fk="logf" value="' + esc(f) + '"></label><span class="muted small">' + list.length + ' de ' + S.log.length + ' entradas · ' + fmt(U.sum(S.log, (x) => x.hours), 1) + ' h registradas</span></div>' + (entries || UI.empty('Sin entradas.', 'book')), { icon: 'book' });
   }
 
-  UI.views.trabajo = () => '<div class="page-h"><div><h1>Trabajo</h1><p>Registro rápido en planta</p></div></div>' + UI.subtabs('trabajo', SUBS) + ({ registro, sesiones, seguimiento, checklist, bitacora }[st.sub.trabajo] || registro)();
+  UI.views.trabajo = () => '<div class="page-h"><div><h1>Trabajo</h1><p>Registro rápido en planta</p></div></div>' + UI.subtabs('trabajo', SUBS) + (st.sub.trabajo === 'ideas' ? Ideas.view() : ({ registro, sesiones, seguimiento, checklist, bitacora }[st.sub.trabajo] || registro)());
 
   const D = () => (st.sel.editEvent ? st.evEditDraft : draft());
   Object.assign(UI.actions, {

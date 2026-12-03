@@ -153,6 +153,7 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 .inline select { width: auto; }
 .row-ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }
 .row-ctl .fld { margin-bottom: 0; min-width: 200px; }
+.row-ctl > select { width: auto; max-width: 100%; }
 .fgroup { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 10px; margin: 0 0 10px; min-width: 0; }
 .fgroup legend { font-size: 12px; color: var(--ink2); padding: 0 6px; }
 .fopts { display: flex; flex-wrap: wrap; gap: 4px 14px; }
@@ -353,6 +354,17 @@ summary { cursor: pointer; color: var(--sky); font-size: 13px; margin-bottom: 6p
 .logent { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: var(--card3); }
 .logent header { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
 .logent header input { max-width: 180px; }
+
+/* ---------- Ideas ---------- */
+.idea { border: 1px solid var(--line); border-left: 3px solid var(--yellow); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--card3); }
+.idea.off { opacity: .55; border-left-color: var(--line2); }
+.idea.focus { border-color: var(--tech); box-shadow: var(--glow); }
+.idea header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.idea-text { margin: 8px 0; font-size: 15px; overflow-wrap: anywhere; }
+.idea-target { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.idea-target select { flex: 1 1 260px; width: auto; }
+.ideaform textarea { font-size: var(--fs-field); }
+.idea .linklike + .icon-btn { width: 24px; height: 24px; padding: 3px; vertical-align: middle; }
 
 /* ---------- Planta ---------- */
 .lay-tb { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }

@@ -138,6 +138,7 @@ const Entities = (() => {
     S.events.forEach((e) => { if (e.problemId === id) e.problemId = ''; });
     S.solutions = S.solutions.filter((s) => s.problemId !== id);
     delete S.fy27.records[id]; delete S.fy27.lineRecords[id];
+    if (typeof Ideas !== 'undefined') Ideas.cleanup();
   }
 
   /* ---------- Enlace genérico de formularios: data-bind="tipo:id:ruta" ---------- */
@@ -163,6 +164,7 @@ const Entities = (() => {
       case 'scenarios': return S.scenarios;
       case 'dep': return U.byId(S.deps, id);
       case 'dnote': return U.byId(S.discrepancyNotes, id);
+      case 'idea': return U.byId(S.ideas, id);
       case 'draft': return U.byId(S.reports.drafts, id);
       case 'root': return S;
       default: return null;

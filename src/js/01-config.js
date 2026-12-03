@@ -133,7 +133,7 @@ function defaultState() {
     reports: { drafts: [], history: [] },
     dashboard: { kpis: KPI_DEFS.slice(0, 4).map((k) => k[0]).concat(['progress', 'nProblems', 'nWorse', 'nOverdue']), widgets: WIDGET_DEFS.map((w) => ({ id: w[0], visible: true })), evoSource: 'fy27' },
     filters: { machines: [], lines: [], problems: [], types: [], periods: [] },
-    discrepancyNotes: [], spcBaselines: [], presentation: { items: ['g_pareto', 'g_cmp_machine', 'g_divergent', 'g_trend'] },
+    discrepancyNotes: [], spcBaselines: [], ideas: [], presentation: { items: ['g_pareto', 'g_cmp_machine', 'g_divergent', 'g_trend'] },
     ui: { tab: 'inicio' }
   };
 }

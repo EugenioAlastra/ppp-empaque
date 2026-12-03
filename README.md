@@ -8,4 +8,4 @@ El funcionamiento offline no implica cifrado: los datos se guardan localmente en
 
 ## Desarrollo (opcional, no requerido para usar la aplicación)
 - `src/` fuentes por módulo; `node tools/build.js` regenera `ppp-empaque.html`.
-- `npm install` (jsdom) y luego `node tests/unit.test.js` (pruebas matemáticas/modelo) y `node tests/browser.test.js` (Chromium con Playwright).
+- `npm install` (jsdom) y luego `node tests/unit.test.js` (pruebas matemáticas/modelo) y `node tests/browser.test.js` y `node tests/ideas.test.js` (Chromium con Playwright).

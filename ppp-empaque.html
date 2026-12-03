@@ -163,6 +163,7 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 .inline select { width: auto; }
 .row-ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }
 .row-ctl .fld { margin-bottom: 0; min-width: 200px; }
+.row-ctl > select { width: auto; max-width: 100%; }
 .fgroup { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 10px; margin: 0 0 10px; min-width: 0; }
 .fgroup legend { font-size: 12px; color: var(--ink2); padding: 0 6px; }
 .fopts { display: flex; flex-wrap: wrap; gap: 4px 14px; }
@@ -363,6 +364,17 @@ summary { cursor: pointer; color: var(--sky); font-size: 13px; margin-bottom: 6p
 .logent { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: var(--card3); }
 .logent header { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
 .logent header input { max-width: 180px; }
+
+/* ---------- Ideas ---------- */
+.idea { border: 1px solid var(--line); border-left: 3px solid var(--yellow); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--card3); }
+.idea.off { opacity: .55; border-left-color: var(--line2); }
+.idea.focus { border-color: var(--tech); box-shadow: var(--glow); }
+.idea header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.idea-text { margin: 8px 0; font-size: 15px; overflow-wrap: anywhere; }
+.idea-target { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.idea-target select { flex: 1 1 260px; width: auto; }
+.ideaform textarea { font-size: var(--fs-field); }
+.idea .linklike + .icon-btn { width: 24px; height: 24px; padding: 3px; vertical-align: middle; }
 
 /* ---------- Planta ---------- */
 .lay-tb { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
@@ -888,7 +900,7 @@ function defaultState() {
     reports: { drafts: [], history: [] },
     dashboard: { kpis: KPI_DEFS.slice(0, 4).map((k) => k[0]).concat(['progress', 'nProblems', 'nWorse', 'nOverdue']), widgets: WIDGET_DEFS.map((w) => ({ id: w[0], visible: true })), evoSource: 'fy27' },
     filters: { machines: [], lines: [], problems: [], types: [], periods: [] },
-    discrepancyNotes: [], spcBaselines: [], presentation: { items: ['g_pareto', 'g_cmp_machine', 'g_divergent', 'g_trend'] },
+    discrepancyNotes: [], spcBaselines: [], ideas: [], presentation: { items: ['g_pareto', 'g_cmp_machine', 'g_divergent', 'g_trend'] },
     ui: { tab: 'inicio' }
   };
 }
@@ -956,7 +968,7 @@ const Valid = (() => {
       else ids.add(x.id);
     });
     chk(d.machines, 'máquinas'); chk(d.lines, 'líneas'); chk(d.problems, 'problemas');
-    chk(d.solutions, 'soluciones'); chk(d.events, 'eventos'); chk(d.sessions, 'sesiones');
+    chk(d.solutions, 'soluciones'); chk(d.ideas, 'ideas'); chk(d.events, 'eventos'); chk(d.sessions, 'sesiones');
     const mIds = new Set((d.machines || []).map((m) => m.id));
     const pIds = new Set((d.problems || []).map((p) => p.id));
     (d.lines || []).forEach((l) => { if (!mIds.has(l.machineId)) errs.push('Línea ' + l.id + ' referencia una máquina inexistente.'); });
@@ -993,7 +1005,7 @@ const Migrate = (() => {
     const from = d.schema || 0;
     // Colecciones de nivel superior y configuraciones.
     ['meta', 'settings', 'fy27', 'score', 'plan', 'scenarios', 'reports', 'dashboard', 'filters', 'presentation', 'ui'].forEach((k) => { d[k] = fill(d[k], def[k]); });
-    ['sectors', 'flows', 'deps', 'events', 'sessions', 'solutions', 'people', 'log', 'discrepancyNotes', 'spcBaselines'].forEach((k) => { if (!Array.isArray(d[k])) d[k] = []; });
+    ['sectors', 'flows', 'deps', 'events', 'sessions', 'solutions', 'people', 'log', 'discrepancyNotes', 'spcBaselines', 'ideas'].forEach((k) => { if (!Array.isArray(d[k])) d[k] = []; });
     d.settings.rankWeights = fill(d.settings.rankWeights, def.settings.rankWeights);
     d.settings.econ = fill(d.settings.econ, def.settings.econ);
     // Entidades: completar campos de cada registro.
@@ -1007,6 +1019,7 @@ const Migrate = (() => {
     d.lines.forEach((l, i) => { if (!l.layout) l.layout = { x: 60 + i * 10, y: 80, w: 56, h: 120, rot: 0 }; });
     d.solutions.forEach((s) => { const sd = Entities.solutionDefaults(); Object.keys(sd).forEach((k) => { if (s[k] === undefined) s[k] = U.clone(sd[k]); }); });
     d.events.forEach((e) => { if (!Array.isArray(e.lineIds)) e.lineIds = []; if (!e.scope) e.scope = 'maquina'; });
+    d.ideas.forEach((x) => { ['lineIds', 'tags', 'problemIds', 'solutionIds'].forEach((k) => { if (!Array.isArray(x[k])) x[k] = []; }); if (typeof x.text !== 'string') x.text = ''; if (!x.priority) x.priority = 'media'; if (x.notes === undefined) x.notes = ''; x.discarded = !!x.discarded; });
     d.dashboard.widgets = (d.dashboard.widgets || []).filter((w) => WIDGET_DEFS.some((x) => x[0] === w.id));
     WIDGET_DEFS.forEach((w) => { if (!d.dashboard.widgets.some((x) => x.id === w[0])) d.dashboard.widgets.push({ id: w[0], visible: true }); });
     if (from < 1) { /* Esquema 0 → 1: sin cambios estructurales adicionales. */ }
@@ -1345,6 +1358,7 @@ const Entities = (() => {
     S.events.forEach((e) => { if (e.problemId === id) e.problemId = ''; });
     S.solutions = S.solutions.filter((s) => s.problemId !== id);
     delete S.fy27.records[id]; delete S.fy27.lineRecords[id];
+    if (typeof Ideas !== 'undefined') Ideas.cleanup();
   }
 
   /* ---------- Enlace genérico de formularios: data-bind="tipo:id:ruta" ---------- */
@@ -1370,6 +1384,7 @@ const Entities = (() => {
       case 'scenarios': return S.scenarios;
       case 'dep': return U.byId(S.deps, id);
       case 'dnote': return U.byId(S.discrepancyNotes, id);
+      case 'idea': return U.byId(S.ideas, id);
       case 'draft': return U.byId(S.reports.drafts, id);
       case 'root': return S;
       default: return null;
@@ -2834,7 +2849,7 @@ const UI = (() => {
       '<div class="brand"><span class="logo-box"><img src="' + LOGO + '" alt="Simplot Argentina"></span><div class="brand-t"><strong>PPP EMPAQUE</strong><small>MEJORA CONTINUA</small></div></div>' +
       '<div class="tb-search"><span class="srch">' + ic('search') + '<input id="gsearch" type="search" placeholder="Buscar máquinas, líneas, problemas, responsables…" aria-label="Búsqueda global" autocomplete="off"></span><div id="gresults" class="gresults" hidden></div></div>' +
       '<div class="tb-act"><span class="offline-pill" title="Funciona sin conexión. No se realizan solicitudes de red.">' + ic('shield') + 'Offline</span><span id="save-state" class="save-state"></span>' +
-      iconBtn('filter', 'openFilters', 'Filtros globales') + iconBtn('report', 'openReports', 'Generador de informes') + iconBtn('present', 'openPresentation', 'Modo presentación') +
+      iconBtn('bulb', 'openQuickIdea', 'Idea rápida') + iconBtn('filter', 'openFilters', 'Filtros globales') + iconBtn('report', 'openReports', 'Generador de informes') + iconBtn('present', 'openPresentation', 'Modo presentación') +
       iconBtn('backup', 'openBackups', 'Respaldos y versiones') + iconBtn('gear', 'openSettings', 'Configuración') + '</div></div>' +
       '<nav class="tabs" role="tablist" aria-label="Secciones principales"><div class="tabs-in">' + TABS.map((t) => '<button type="button" role="tab" class="tab" data-act="tab" data-val="' + t.id + '" id="tab-' + t.id + '">' + ic(t.icon) + '<span>' + t.name + '</span></button>').join('') + '</div></nav></header>' +
       '<div id="temp-banner" class="temp-banner" hidden></div>' +
@@ -2862,6 +2877,7 @@ const UI = (() => {
     const dl = document.getElementById('dl-people'); if (dl) dl.innerHTML = S.people.map((n) => '<option value="' + esc(n) + '">').join('');
     document.querySelectorAll('[data-keep-scroll]').forEach((el) => { const s = scrollers[el.dataset.keepScroll]; if (s) { el.scrollLeft = s[0]; el.scrollTop = s[1]; } });
     if (key) { const el = document.querySelector(key); if (el && el !== document.activeElement) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange && el.type === 'text') try { el.setSelectionRange(sel[0], sel[1]); } catch (e) { /* no aplica */ } } }
+    document.querySelectorAll('.subtabs, .tabs-in').forEach((bar) => { const on = bar.querySelector('.on'); if (on && (on.offsetLeft < bar.scrollLeft || on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth)) bar.scrollLeft = on.offsetLeft - 12; });
     if (st.tab === 'planta' && typeof Layout !== 'undefined') Layout.mount();
     saveIndicator();
   }
@@ -2880,6 +2896,7 @@ const UI = (() => {
     if (kind === 'machine' || kind === 'line') { st.sel.planta = { kind, id }; st.modal = []; return go('planta'); }
     if (kind === 'tab') { st.modal = []; return go(id, extra); }
     if (kind === 'period') { st.sel.period = id; st.modal = []; return go('carga', 'fy27'); }
+    if (kind === 'idea') { UI.st.modal = []; UI.st.ideaFilter = { q: '', status: 'todas', machineId: '', tag: '' }; go('trabajo', 'ideas'); setTimeout(() => { const el = document.getElementById('idea_' + id); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('focus'); } }, 60); return; }
     if (kind === 'event') { st.sel.editEvent = id; st.modal = []; return go('trabajo', 'registro'); }
   }
 
@@ -2907,6 +2924,7 @@ const UI = (() => {
     S.machines.forEach((x) => { if (m(x.name)) res.push(['Máquina', x.name, 'machine:' + x.id]); });
     S.lines.forEach((x) => { if (m(x.name) || m(Entities.lineName(x.id))) res.push(['Línea', Entities.lineName(x.id), 'line:' + x.id]); });
     S.problems.forEach((x) => { if (Entities.real(x) && (m(x.title) || m(x.desc))) res.push(['Problema' + (x.archived ? ' (archivado)' : ''), Entities.problemLabel(x) + ' · ' + Entities.machine(x.machineId).name, 'problem:' + x.id]); });
+    (S.ideas || []).forEach((x) => { if (m(x.text) || m(x.notes) || x.tags.some(m)) res.push(['Idea', x.text.slice(0, 90), 'idea:' + x.id]); });
     S.solutions.forEach((x) => { if (m(x.desc) || m(x.owner)) res.push(['Solución', (x.desc || '(sin descripción)') + (x.owner ? ' · ' + x.owner : ''), 'solution:' + x.id]); });
     S.people.forEach((n) => { if (m(n)) { S.problems.filter((p) => p.owner === n && Entities.real(p)).forEach((p) => res.push(['Responsable', n + ' → ' + Entities.problemLabel(p), 'problem:' + p.id])); } });
     box.innerHTML = res.length ? res.slice(0, 30).map((r, i) => '<button type="button" class="gr" data-nav="' + esc(r[2]) + '" data-fk="gr' + i + '"><em>' + esc(r[0]) + '</em><span>' + esc(r[1]) + '</span></button>').join('') : '<div class="gr none">Sin resultados para “' + esc(q) + '”.</div>';
@@ -3231,7 +3249,7 @@ const Sol = (() => {
   }
   function tSol(p) {
     const sols = S.solutions.filter((s) => s.problemId === p.id);
-    return '<div class="row-ctl">' + btn('Agregar solución', 'addSolution', { icon: 'plus', cls: 'primary', data: { id: p.id } }) + '<span class="muted small">Cada solución es independiente. Varias soluciones simultáneas se evalúan como efecto conjunto.</span></div>' + (sols.length ? sols.map(solCard).join('') : UI.empty('Sin soluciones registradas.', 'bulb'));
+    return '<div class="row-ctl">' + btn('Agregar solución', 'addSolution', { icon: 'plus', cls: 'primary', data: { id: p.id } }) + '<span class="muted small">Cada solución es independiente. Varias soluciones simultáneas se evalúan como efecto conjunto.</span></div>' + (sols.length ? sols.map(solCard).join('') : UI.empty('Sin soluciones registradas.', 'bulb')) + Ideas.problemBlock(p);
   }
   Views.solCard = solCard;
 
@@ -3266,7 +3284,7 @@ const Sol = (() => {
     delEvidence: async (el) => { if (!(await UI.confirm('¿Eliminar esta evidencia?', { danger: true }))) return; Entities.problem(el.dataset.id).evidence.splice(Number(el.dataset.i), 1); App.commit('Evidencia'); },
     confirmEval: (el) => { const p = Entities.problem(el.dataset.id); const e = Score.confirm(p, p.evalComment); if (e) { p.evalComment = ''; App.commit('Evaluación'); UI.toast('Evaluación confirmada: Score ' + fmt(e.score, 1), 'ok'); } else UI.toast('El Score está pendiente: complete todos los criterios con peso.', 'error'); },
     addSolution: (el) => { const s = Entities.addSolution(el.dataset.id); st.sel.focusSol = s.id; App.commit('Solución'); },
-    delSolution: async (el) => { if (!(await UI.confirm('¿Eliminar esta solución?', { danger: true, detail: 'Se crea una versión previa.' }))) return; await App.snapshot('Antes de eliminar solución', 'Soluciones'); S.solutions = S.solutions.filter((s) => s.id !== el.dataset.id); App.commit('Solución'); }
+    delSolution: async (el) => { if (!(await UI.confirm('¿Eliminar esta solución?', { danger: true, detail: 'Se crea una versión previa.' }))) return; await App.snapshot('Antes de eliminar solución', 'Soluciones'); S.solutions = S.solutions.filter((s) => s.id !== el.dataset.id); Ideas.cleanup(); App.commit('Solución'); }
   });
 
   /* Al validar como eficaz, se fija la referencia para detectar reincidencias. */
@@ -3703,7 +3721,7 @@ const Ishikawa = {
   const esc = U.esc, fmt = U.fmt, isN = U.isNum, ic = U.icon;
   const { card, btn, iconBtn, field, opts } = UI;
   const st = UI.st;
-  const SUBS = [['registro', 'Registrar parada', 'plus'], ['sesiones', 'Sesiones de observación', 'eye'], ['seguimiento', 'Seguimiento semanal', 'calendar'], ['checklist', 'Checklist diario', 'check'], ['bitacora', 'Bitácora', 'book']];
+  const SUBS = [['registro', 'Registrar parada', 'plus'], ['sesiones', 'Sesiones de observación', 'eye'], ['seguimiento', 'Seguimiento semanal', 'calendar'], ['checklist', 'Checklist diario', 'check'], ['bitacora', 'Bitácora', 'book'], ['ideas', 'Ideas', 'bulb']];
 
   /* Borrador del formulario (no persiste como dato operativo hasta registrar). */
   const draft = () => (st.evDraft = st.evDraft || { date: U.todayISO(), time: '', machineId: (Entities.machinesSorted()[0] || {}).id, problemId: '', scope: 'maquina', lineIds: [], minutes: '', shift: '', obs: '', cause: '' });
@@ -3776,7 +3794,7 @@ const Ishikawa = {
     return card('Bitácora profesional', '<div class="row-ctl">' + btn('Nueva entrada', 'addLog', { icon: 'plus', cls: 'primary' }) + '<label class="srch">' + ic('search') + '<input type="search" placeholder="Filtrar bitácora" data-inp="logFilter" data-fk="logf" value="' + esc(f) + '"></label><span class="muted small">' + list.length + ' de ' + S.log.length + ' entradas · ' + fmt(U.sum(S.log, (x) => x.hours), 1) + ' h registradas</span></div>' + (entries || UI.empty('Sin entradas.', 'book')), { icon: 'book' });
   }
 
-  UI.views.trabajo = () => '<div class="page-h"><div><h1>Trabajo</h1><p>Registro rápido en planta</p></div></div>' + UI.subtabs('trabajo', SUBS) + ({ registro, sesiones, seguimiento, checklist, bitacora }[st.sub.trabajo] || registro)();
+  UI.views.trabajo = () => '<div class="page-h"><div><h1>Trabajo</h1><p>Registro rápido en planta</p></div></div>' + UI.subtabs('trabajo', SUBS) + (st.sub.trabajo === 'ideas' ? Ideas.view() : ({ registro, sesiones, seguimiento, checklist, bitacora }[st.sub.trabajo] || registro)());
 
   const D = () => (st.sel.editEvent ? st.evEditDraft : draft());
   Object.assign(UI.actions, {
@@ -3822,6 +3840,202 @@ const Ishikawa = {
   });
   // Bind de sesiones: el turno se guarda como número.
   UI.hooks.session = (obj, path, val) => { if (path === 'shift') { obj.shift = Number(val); App.commit('Sesión'); return false; } return true; };
+})();
+
+
+/* ===== 14b-ideas.js ===== */
+/* =====================================================================
+   MÓDULO 14b · BANCO DE IDEAS
+   Captura rápida de ideas para no memorizarlas; luego se vinculan a
+   problemas como referencia o se convierten en soluciones formales.
+   ===================================================================== */
+const Ideas = (() => {
+  const esc = U.esc, ic = U.icon;
+  const { card, btn, iconBtn, opts } = UI;
+  const st = UI.st;
+  const STATUS = [
+    { id: 'nueva', name: 'Nueva' }, { id: 'vinculada', name: 'Vinculada a problema' },
+    { id: 'usada', name: 'Usada como solución' }, { id: 'descartada', name: 'Descartada' }
+  ];
+  const ST_CLS = { nueva: 'b-st', vinculada: 'b-warn', usada: 'b-better', descartada: 'b-none' };
+
+  function list() { return S.ideas || (S.ideas = []); }
+  function get(id) { return U.byId(list(), id); }
+  /** Estado derivado de las relaciones (no se carga a mano, salvo el descarte). */
+  function status(x) {
+    if (x.discarded) return 'descartada';
+    const sols = x.solutionIds.filter((id) => Entities.solution(id));
+    if (sols.length) return 'usada';
+    if (x.problemIds.some((id) => Entities.problem(id))) return 'vinculada';
+    return 'nueva';
+  }
+  function parseTags(t) { return Array.from(new Set(String(t || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean))); }
+  function create(d) {
+    const text = String(d.text || '').trim(); if (!text) return null;
+    const x = { id: U.uid('idea'), text, date: U.isISO(d.date) ? d.date : U.todayISO(), created: Date.now(), machineId: d.machineId || '', lineIds: (d.lineIds || []).slice(), type: d.type || '', tags: parseTags(d.tags), priority: d.priority || 'media', problemIds: [], solutionIds: [], discarded: false, notes: '' };
+    list().unshift(x); return x;
+  }
+  /** Ideas sugeridas para un problema: misma máquina o mismo tipo; excluye descartadas y ya relacionadas. */
+  function suggestions(p) {
+    return list().filter((x) => !x.discarded && !x.problemIds.includes(p.id) && !x.solutionIds.some((sid) => { const s = Entities.solution(sid); return s && s.problemId === p.id; })
+      && ((x.machineId && x.machineId === p.machineId) || (x.type && p.types.includes(x.type))));
+  }
+  function linkedTo(p) { return list().filter((x) => x.problemIds.includes(p.id) || x.solutionIds.some((sid) => { const s = Entities.solution(sid); return s && s.problemId === p.id; })); }
+  function link(x, pid) { if (!x.problemIds.includes(pid)) x.problemIds.push(pid); }
+  /** Crea una solución formal a partir de la idea, conservando el vínculo. */
+  function toSolution(x, pid) {
+    const s = Entities.addSolution(pid);
+    s.desc = x.text.length > 160 ? x.text.slice(0, 157) + '…' : x.text;
+    s.notes = 'Origen: idea registrada el ' + U.fmtDate(x.date) + (x.text.length > 160 ? '.\n' + x.text : '.') + (x.notes ? '\n' + x.notes : '');
+    s.ideaId = x.id;
+    if (!x.solutionIds.includes(s.id)) x.solutionIds.push(s.id);
+    link(x, pid);
+    return s;
+  }
+  /** Limpieza de referencias al eliminar soluciones o problemas. */
+  function cleanup() {
+    list().forEach((x) => {
+      x.solutionIds = x.solutionIds.filter((id) => Entities.solution(id));
+      x.problemIds = x.problemIds.filter((id) => Entities.problem(id));
+    });
+  }
+  function meta(x) {
+    const parts = [];
+    if (x.machineId) { const m = Entities.machine(x.machineId); if (m) parts.push(UI.dot(m.color) + esc(m.name)); }
+    if (x.lineIds.length) parts.push(esc(x.lineIds.map((l) => Entities.lineName(l).split(' · ').pop()).join(', ')));
+    if (x.type) parts.push(esc(UI.nameOf(CFG.TYPES, x.type)));
+    return parts.join(' · ');
+  }
+  function problemOptions(x) {
+    return Entities.activeProblems().slice().sort((a, b) => {
+      const sa = (x.machineId && a.machineId === x.machineId ? 2 : 0) + (x.type && a.types.includes(x.type) ? 1 : 0);
+      const sb = (x.machineId && b.machineId === x.machineId ? 2 : 0) + (x.type && b.types.includes(x.type) ? 1 : 0);
+      return sb - sa || U.cmpStr(Entities.problemLabel(a), Entities.problemLabel(b));
+    }).map((p) => ({ id: p.id, name: Entities.machine(p.machineId).name + ' · ' + Entities.problemLabel(p) }));
+  }
+
+  /* ---------- Formulario de captura (subsección y modal rápido) ---------- */
+  const draft = () => (st.ideaDraft = st.ideaDraft || { text: '', date: U.todayISO(), machineId: '', lineIds: [], type: '', tags: '', priority: 'media' });
+  function form(compact) {
+    const d = draft();
+    const lines = d.machineId ? Entities.linesOf(d.machineId).concat([{ id: CFG.UNK_LINE, name: 'Sin identificar' }]) : [];
+    return '<div class="ideaform">' +
+      '<label class="fld big"><span class="fld-l">Idea</span><textarea data-inp="ideaField" data-f="text" data-fk="idea_text" rows="' + (compact ? 4 : 3) + '" placeholder="Escribí la idea tal como surge…">' + esc(d.text) + '</textarea></label>' +
+      '<details' + (!compact || d.machineId || d.type || d.tags || d.lineIds.length ? ' open' : '') + '><summary>Datos opcionales</summary><div class="grid4">' +
+      '<label class="fld"><span class="fld-l">Fecha</span><input type="date" data-chg="ideaField" data-f="date" data-fk="idea_date" value="' + esc(d.date) + '"></label>' +
+      '<label class="fld"><span class="fld-l">Máquina</span><select data-chg="ideaField" data-f="machineId" data-fk="idea_m">' + opts(Entities.machinesSorted(), d.machineId, { empty: 'Sin asignar' }) + '</select></label>' +
+      '<label class="fld"><span class="fld-l">Tipo de problema</span><select data-chg="ideaField" data-f="type" data-fk="idea_t">' + opts(CFG.TYPES, d.type, { empty: 'Sin tipo' }) + '</select></label>' +
+      '<label class="fld"><span class="fld-l">Prioridad</span><select data-chg="ideaField" data-f="priority" data-fk="idea_pr">' + opts(CFG.PRIORITY, d.priority) + '</select></label></div>' +
+      (lines.length ? '<div class="fld"><span class="fld-l">Líneas (opcional)</span><div class="seg wrap">' + lines.map((l) => '<button type="button" class="segb' + (d.lineIds.includes(l.id) ? ' on' : '') + '" aria-pressed="' + d.lineIds.includes(l.id) + '" data-act="ideaLine" data-v="' + l.id + '">' + esc(l.name) + '</button>').join('') + '</div></div>' : '') +
+      '<label class="fld"><span class="fld-l">Etiquetas <em class="hint">separadas por coma</em></span><input type="text" data-inp="ideaField" data-f="tags" data-fk="idea_tags" value="' + esc(d.tags) + '" placeholder="sensores, capacitación"></label></details>' +
+      (compact ? '' : '<div class="row-ctl">' + btn('Guardar idea', 'ideaSave', { icon: 'plus', cls: 'primary big' }) + '<span class="muted small">Ctrl+Enter guarda desde el texto.</span></div>') + '</div>';
+  }
+
+  function ideaCard(x) {
+    const s = status(x);
+    const k = 'idea:' + x.id + ':';
+    const probs = x.problemIds.map((id) => Entities.problem(id)).filter(Boolean);
+    const sols = x.solutionIds.map((id) => Entities.solution(id)).filter(Boolean);
+    const sel = st.sel.ideaTarget && st.sel.ideaTarget.id === x.id ? st.sel.ideaTarget : null;
+    const target = sel ? '<div class="idea-target"><select data-chg="ideaPick" data-id="' + x.id + '" aria-label="Problema">' + opts(problemOptions(x), sel.pid, { empty: 'Elegir problema…' }) + '</select>' +
+      btn(sel.mode === 'sol' ? 'Crear solución' : 'Vincular', 'ideaApply', { cls: 'sm primary', data: { id: x.id }, disabled: !sel.pid }) + btn('Cancelar', 'ideaCancel', { cls: 'sm ghost' }) + '</div>' : '';
+    return '<article class="idea' + (x.discarded ? ' off' : '') + '" id="idea_' + x.id + '"><header><span class="badge ' + ST_CLS[s] + '">' + esc(UI.nameOf(STATUS, s)) + '</span><span class="badge ' + (x.priority === 'alta' ? 'b-worse' : 'b-none') + '">' + esc(UI.nameOf(CFG.PRIORITY, x.priority)) + '</span><span class="muted small">' + U.fmtDate(x.date) + '</span><span class="small">' + meta(x) + '</span><span class="grow"></span>' +
+      iconBtn(st.sel.ideaEdit === x.id ? 'check' : 'edit', 'ideaEditToggle', st.sel.ideaEdit === x.id ? 'Terminar edición' : 'Editar', { id: x.id }) + iconBtn(x.discarded ? 'restore' : 'archive', 'ideaDiscard', x.discarded ? 'Reactivar' : 'Descartar', { id: x.id }) + iconBtn('trash', 'ideaDelete', 'Eliminar', { id: x.id }) + '</header>' +
+      (st.sel.ideaEdit === x.id ? '<div class="grid2 tight">' + UI.field('Texto', k + 'text', x.text, 'textarea', { rows: 3 }) + UI.field('Notas', k + 'notes', x.notes, 'textarea', { rows: 3 }) + '</div><div class="grid4">' +
+        UI.field('Fecha', k + 'date', x.date, 'date') + UI.field('Máquina', k + 'machineId', x.machineId, 'select', { list: Entities.machinesSorted(), empty: 'Sin asignar' }) + UI.field('Tipo', k + 'type', x.type, 'select', { list: CFG.TYPES, empty: 'Sin tipo' }) + UI.field('Prioridad', k + 'priority', x.priority, 'select', { list: CFG.PRIORITY }) + '</div>' +
+        UI.field('Etiquetas (separadas por coma)', k + 'tagsText', x.tags.join(', '), 'text') :
+        '<p class="idea-text">' + esc(x.text).replace(/\n/g, '<br>') + '</p>' + (x.notes ? '<p class="muted small">' + esc(x.notes) + '</p>' : '')) +
+      (x.tags.length ? '<div class="chips">' + x.tags.map((t) => '<button type="button" class="pchip" data-act="ideaTagFilter" data-v="' + esc(t) + '">#' + esc(t) + '</button>').join('') + '</div>' : '') +
+      (probs.length || sols.length ? '<p class="small">' + (probs.length ? 'Problemas: ' + probs.map((p) => '<button type="button" class="linklike" data-nav="problem:' + p.id + '">' + esc(Entities.problemLabel(p)) + '</button>' + iconBtn('x', 'ideaUnlink', 'Quitar vínculo', { id: x.id, p: p.id })).join(' ') : '') + (sols.length ? '<br>Soluciones: ' + sols.map((so) => '<button type="button" class="linklike" data-nav="solution:' + so.id + '">' + esc(so.desc || '(sin descripción)') + '</button>').join(', ') : '') + '</p>' : '') +
+      (x.discarded ? '' : target || '<div class="row-ctl">' + btn('Vincular a problema', 'ideaTarget', { icon: 'link', cls: 'sm ghost', data: { id: x.id, mode: 'link' } }) + btn('Usar como solución', 'ideaTarget', { icon: 'bulb', cls: 'sm', data: { id: x.id, mode: 'sol' } }) + '</div>') + '</article>';
+  }
+
+  function filtered() {
+    const f = st.ideaFilter || (st.ideaFilter = { q: '', status: 'activas', machineId: '', tag: '' });
+    const q = f.q.trim().toLowerCase();
+    return list().filter((x) => {
+      const s = status(x);
+      if (f.status === 'activas' && s === 'descartada') return false;
+      if (f.status !== 'activas' && f.status !== 'todas' && s !== f.status) return false;
+      if (f.machineId && x.machineId !== f.machineId) return false;
+      if (f.tag && !x.tags.includes(f.tag)) return false;
+      if (q && !(x.text + ' ' + x.notes + ' ' + x.tags.join(' ')).toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => ({ alta: 0, media: 1, baja: 2 }[a.priority] - { alta: 0, media: 1, baja: 2 }[b.priority]) || U.cmpStr(b.date, a.date) || b.created - a.created);
+  }
+
+  function view() {
+    const f = st.ideaFilter || (st.ideaFilter = { q: '', status: 'activas', machineId: '', tag: '' });
+    const all = list(); const items = filtered();
+    const count = (s) => all.filter((x) => status(x) === s).length;
+    const tags = Array.from(new Set(all.flatMap((x) => x.tags))).sort(U.cmpStr);
+    return card('Nueva idea', form(false), { icon: 'bulb', cls: 'field-card' }) +
+      card('Banco de ideas (' + all.length + ')', '<div class="row-ctl">' +
+        '<label class="srch">' + ic('search') + '<input type="search" placeholder="Buscar en ideas" data-inp="ideaQ" data-fk="idea_q" value="' + esc(f.q) + '"></label>' +
+        '<select data-chg="ideaFilterSet" data-k="status" aria-label="Estado">' + opts([{ id: 'activas', name: 'Activas (' + (all.length - count('descartada')) + ')' }, { id: 'nueva', name: 'Nuevas (' + count('nueva') + ')' }, { id: 'vinculada', name: 'Vinculadas (' + count('vinculada') + ')' }, { id: 'usada', name: 'Usadas (' + count('usada') + ')' }, { id: 'descartada', name: 'Descartadas (' + count('descartada') + ')' }, { id: 'todas', name: 'Todas' }], f.status) + '</select>' +
+        '<select data-chg="ideaFilterSet" data-k="machineId" aria-label="Máquina">' + opts(Entities.machinesSorted(), f.machineId, { empty: 'Todas las máquinas' }) + '</select>' +
+        (tags.length ? '<select data-chg="ideaFilterSet" data-k="tag" aria-label="Etiqueta">' + opts(tags.map((t) => ({ id: t, name: '#' + t })), f.tag, { empty: 'Todas las etiquetas' }) + '</select>' : '') + '</div>' +
+        (items.length ? items.map(ideaCard).join('') : UI.empty(all.length ? 'Ninguna idea coincide con los filtros.' : 'Todavía no hay ideas. Anotá la primera arriba o con el botón de idea rápida del encabezado.', 'bulb')) +
+        '<p class="note">Vincular deja la idea como referencia en la ficha del problema; “Usar como solución” crea una solución formal con el texto de la idea, sin modificar pérdidas ni validar nada.</p>', { icon: 'list' });
+  }
+
+  /** Bloque para la ficha del problema (pestaña Soluciones). */
+  function problemBlock(p) {
+    const linked = linkedTo(p), sug = suggestions(p);
+    const row = (x, linkedFlag) => '<li><div class="lst-i"><span class="lst-t">' + esc(x.text.length > 140 ? x.text.slice(0, 137) + '…' : x.text) + '<em>' + U.fmtDate(x.date) + (meta(x) ? ' · ' + meta(x) : '') + (x.tags.length ? ' · #' + esc(x.tags.join(' #')) : '') + '</em></span></div>' +
+      (linkedFlag ? '' : btn('Vincular', 'ideaQuickLink', { cls: 'sm ghost', data: { id: x.id, p: p.id } })) +
+      (x.solutionIds.some((sid) => { const s = Entities.solution(sid); return s && s.problemId === p.id; }) ? UI.badge('Ya usada', 'b-better') : btn('Usar como solución', 'ideaQuickSol', { cls: 'sm', icon: 'bulb', data: { id: x.id, p: p.id } })) + '</li>';
+    return card('Ideas para este problema', (linked.length ? '<h4>Vinculadas</h4><ul class="lst">' + linked.map((x) => row(x, true)).join('') + '</ul>' : '') +
+      '<h4>Sugeridas</h4>' + (sug.length ? '<ul class="lst">' + sug.map((x) => row(x, false)).join('') + '</ul>' : '<p class="muted small">Sin ideas pendientes de la misma máquina o tipo de problema.</p>') +
+      '<p class="note">Sugerencia por regla simple: ideas no descartadas con la misma máquina o un tipo de problema en común. ' + btn('Ir al banco de ideas', 'navTo', { cls: 'sm link', data: { nav: 'tab:trabajo:ideas' } }) + '</p>', { icon: 'bulb' });
+  }
+
+  function save(fromModal) {
+    const d = draft();
+    const x = create(d);
+    if (!x) { UI.toast('Escribí el texto de la idea.', 'error'); return false; }
+    st.ideaDraft = null;
+    App.commit('Idea');
+    UI.toast('Idea guardada.', 'ok');
+    if (fromModal) UI.closeModal();
+    return true;
+  }
+
+  Object.assign(UI.actions, {
+    ideaField: (el) => {
+      const d = draft(); const f = el.dataset.f; d[f] = el.value;
+      if (f === 'machineId') { d.lineIds = []; rerender(); }
+    },
+    ideaLine: (el) => { const d = draft(); const v = el.dataset.v; const i = d.lineIds.indexOf(v); if (i >= 0) d.lineIds.splice(i, 1); else d.lineIds.push(v); rerender(); },
+    ideaSave: () => save(false),
+    ideaSaveModal: () => save(true),
+    openQuickIdea: () => { UI.modal({ kind: 'idea', title: 'Idea rápida', icon: 'bulb', wide: true, render: () => form(true), foot: btn('Cancelar', 'closeModal', { cls: 'ghost' }) + btn('Guardar idea', 'ideaSaveModal', { icon: 'check', cls: 'primary' }) }); setTimeout(() => { const t = document.querySelector('[data-fk="idea_text"]'); if (t) t.focus(); }, 40); },
+    ideaQ: U.debounce((el) => { st.ideaFilter.q = el.value; UI.render(); }, 200),
+    ideaFilterSet: (el) => { st.ideaFilter[el.dataset.k] = el.value; UI.render(); },
+    ideaTagFilter: (el) => { st.ideaFilter = st.ideaFilter || { q: '', status: 'activas', machineId: '', tag: '' }; st.ideaFilter.tag = el.dataset.v; UI.render(); },
+    ideaEditToggle: (el) => { st.sel.ideaEdit = st.sel.ideaEdit === el.dataset.id ? null : el.dataset.id; UI.render(); },
+    ideaDiscard: (el) => { const x = get(el.dataset.id); x.discarded = !x.discarded; App.commit('Idea'); },
+    ideaDelete: async (el) => { const x = get(el.dataset.id); if (!(await UI.confirm('¿Eliminar esta idea?', { danger: true, detail: x.solutionIds.length ? 'Las soluciones creadas a partir de ella se conservan.' : 'Puede descartarla en lugar de eliminarla.' }))) return; S.ideas = list().filter((i) => i.id !== x.id); App.commit('Idea'); },
+    ideaTarget: (el) => { st.sel.ideaTarget = { id: el.dataset.id, mode: el.dataset.mode, pid: '' }; UI.render(); },
+    ideaPick: (el) => { st.sel.ideaTarget.pid = el.value; UI.render(); },
+    ideaCancel: () => { st.sel.ideaTarget = null; UI.render(); },
+    ideaApply: (el) => {
+      const t = st.sel.ideaTarget; const x = get(el.dataset.id); if (!t || !t.pid || !x) return;
+      st.sel.ideaTarget = null;
+      if (t.mode === 'sol') { const s = toSolution(x, t.pid); App.commit('Idea → solución'); UI.toast('Solución creada a partir de la idea.', 'ok'); Views.openProblem(t.pid, 'soluciones', s.id); }
+      else { link(x, t.pid); App.commit('Idea vinculada'); UI.toast('Idea vinculada al problema.', 'ok'); }
+    },
+    ideaUnlink: (el) => { const x = get(el.dataset.id); x.problemIds = x.problemIds.filter((p) => p !== el.dataset.p); App.commit('Idea'); },
+    ideaQuickLink: (el) => { link(get(el.dataset.id), el.dataset.p); App.commit('Idea vinculada'); },
+    ideaQuickSol: (el) => { const s = toSolution(get(el.dataset.id), el.dataset.p); UI.st.sel.focusSol = s.id; App.commit('Idea → solución'); UI.toast('Solución creada a partir de la idea.', 'ok'); }
+  });
+  function rerender() { if (UI.st.modal.some((m) => m.kind === 'idea')) UI.renderModals(); else UI.render(); }
+  UI.hooks.idea = (x, path, val) => { if (path === 'tagsText') { x.tags = parseTags(val); App.commit('Idea'); return false; } if (path === 'text' && !String(val).trim()) { UI.toast('La idea no puede quedar vacía.', 'error'); UI.render(); return false; } if (path === 'machineId') x.lineIds = []; return true; };
+  document.addEventListener('keydown', (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.fk === 'idea_text') { ev.preventDefault(); save(UI.st.modal.some((m) => m.kind === 'idea')); }
+  });
+
+  return { list, get, status, create, suggestions, linkedTo, link, toSolution, cleanup, view, problemBlock, STATUS };
 })();
 
 
@@ -4524,7 +4738,7 @@ const Reports = (() => {
     { id: 'text', name: 'Texto' }, { id: 'kpis', name: 'Indicadores (KPIs)' }, { id: 'chart', name: 'Gráfico' }, { id: 'table', name: 'Tabla' },
     { id: 'layout', name: 'Layout de planta' }, { id: 'log', name: 'Bitácora' }, { id: 'problem', name: 'Problema (análisis)' }, { id: 'solutions', name: 'Soluciones' }
   ];
-  const TABLES = [{ id: 'acciones', name: '¿Las acciones funcionan?' }, { id: 'problemas', name: 'Listado de problemas' }, { id: 'soluciones', name: 'Listado de soluciones' }, { id: 'eventos', name: 'Eventos de campo del período' }, { id: 'pendientes', name: 'Pendientes' }];
+  const TABLES = [{ id: 'acciones', name: '¿Las acciones funcionan?' }, { id: 'problemas', name: 'Listado de problemas' }, { id: 'soluciones', name: 'Listado de soluciones' }, { id: 'eventos', name: 'Eventos de campo del período' }, { id: 'pendientes', name: 'Pendientes' }, { id: 'ideas', name: 'Banco de ideas' }];
   const sec = (type, title, o = {}) => Object.assign({ id: U.uid('sec'), type, title, text: '', hidden: false, opt: {} }, o);
 
   function fromTemplate(t) {
@@ -4566,6 +4780,7 @@ const Reports = (() => {
     if (o.table === 'soluciones') return Chart.table(['Solución', 'Problema', 'Responsable', 'Ejecución', 'Aprobación', 'Validación'], S.solutions.map((s) => [s.desc || '—', Entities.problemLabel(Entities.problem(s.problemId)), s.owner || '—', UI.nameOf(CFG.EXEC_STATUS, s.execStatus), UI.nameOf(CFG.APPROVAL, s.approval.status), UI.nameOf(CFG.VALIDATION, s.validation)]));
     if (o.table === 'eventos') return Chart.table(['Fecha', 'Máquina', 'Problema', 'Alcance', 'Turno', 'Minutos', 'Observaciones'], S.events.filter((e) => Calc.inRange(e.date, o.from, o.to)).sort((a, b) => U.cmpStr(a.date + a.time, b.date + b.time)).map((e) => [U.fmtDate(e.date) + ' ' + (e.time || ''), Entities.machine(e.machineId).name, Entities.problemLabel(Entities.problem(e.problemId)), e.scope === 'linea' ? 'Línea' : 'Máquina', String(e.shift), fmt(e.minutes, 0), e.obs || '']));
     if (o.table === 'pendientes') return Chart.table(['Actividad', 'Responsable', 'Prioridad', 'Fecha límite', 'Estado'], S.plan.todos.map((t) => [t.text, t.owner || '—', UI.nameOf(CFG.PRIORITY, t.priority), U.fmtDate(t.due), UI.nameOf(CFG.TODO_STATUS, t.status)]));
+    if (o.table === 'ideas') return Chart.table(['Fecha', 'Idea', 'Máquina', 'Tipo', 'Etiquetas', 'Prioridad', 'Estado'], (S.ideas || []).filter((x) => !x.discarded).map((x) => [U.fmtDate(x.date), x.text, x.machineId ? Entities.machine(x.machineId).name : '—', x.type ? UI.nameOf(CFG.TYPES, x.type) : '—', x.tags.join(', ') || '—', UI.nameOf(CFG.PRIORITY, x.priority), UI.nameOf(Ideas.STATUS, Ideas.status(x))]), { leftAll: true });
     return '';
   }
   function problemBlock(id) {
@@ -4894,7 +5109,7 @@ const Reports = (() => {
   }
 
   /* Exposición controlada para pruebas automatizadas (no modifica datos por sí misma). */
-  window.PPP = { get S() { return S; }, set S(v) { S = v; }, U, CFG, Calc, Score, SPC, Store, Backup, Valid, Migrate, Entities, App, UI, Charts, Chart, Layout, Reports, Views, Sol, defaultState, newProblem, boot };
+  window.PPP = { get S() { return S; }, set S(v) { S = v; }, U, CFG, Calc, Score, SPC, Store, Backup, Valid, Migrate, Entities, App, UI, Charts, Chart, Layout, Reports, Views, Sol, Ideas, defaultState, newProblem, boot };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
