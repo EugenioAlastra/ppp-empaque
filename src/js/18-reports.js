@@ -75,18 +75,26 @@ const Reports = (() => {
     if (!sols.length) return '<p class="r-note">Sin soluciones.</p>';
     return sols.map((s) => { const v = Sol.validate(s); return '<div class="r-sol"><h4>' + esc(s.desc || '(sin descripción)') + '</h4><p>Problema: ' + esc(Entities.problemLabel(Entities.problem(s.problemId))) + ' · Responsable: ' + esc(s.owner || '—') + ' · Ejecución: ' + esc(UI.nameOf(CFG.EXEC_STATUS, s.execStatus)) + ' · Aprobación: ' + esc(UI.nameOf(CFG.APPROVAL, s.approval.status)) + (s.approval.by ? ' (' + esc(s.approval.by) + ')' : '') + ' · Validación: ' + esc(UI.nameOf(CFG.VALIDATION, s.validation)) + '</p>' + (isN(s.expectedRed) ? '<p>Reducción esperada: ' + fmt(s.expectedRed, 0) + ' % (estimación)</p>' : '') + (v.ok ? '<p>Antes ' + fmt(v.before, 2) + ' → después ' + fmt(v.after, 2) + ' ' + esc(v.unit) + ' (' + U.fmtPct(v.pct) + ')' + (v.concurrent.length ? ' · efecto conjunto con otras soluciones' : '') + '</p>' : '') + (s.std.procedure ? '<p><strong>Estandarización:</strong> ' + esc(s.std.procedure) + '</p>' : '') + '</div>'; }).join('');
   }
-  function sectionHtml(s) {
+  /** Secciones imprimibles: las de texto vacías se omiten. */
+  function printable(d) { return d.sections.filter((s) => !s.hidden && !(s.type === 'text' && !String(s.text || '').trim())); }
+  const para = (t) => esc(t).split(/\n{2,}/).map((x) => '<p>' + x.replace(/\n/g, '<br>') + '</p>').join('');
+  function sectionHtml(s, n) {
     const o = s.opt || {};
-    let body = '';
-    if (s.type === 'text') body = '<div class="r-text">' + esc(s.text).replace(/\n/g, '<br>') + '</div>';
+    let body = '', cls = 'rs-' + s.type;
+    if (s.type === 'text') body = '<div class="r-text">' + para(s.text) + '</div>';
     else if (s.type === 'kpis') body = kpiBlock(o.kpis);
-    else if (s.type === 'chart') { const ch = Charts.get(o.chart, { width: 860, key: o.key }); body = ch.empty ? '<p class="r-note">' + esc(ch.empty) + '</p>' : (ch.legend || '') + ch.svg + (o.withTable ? ch.table : '') + (ch.note ? '<p class="r-note">' + ch.note + '</p>' : ''); }
+    else if (s.type === 'chart') {
+      const ch = Charts.get(o.chart, { width: 860, key: o.key });
+      body = ch.empty ? '<p class="r-note">' + esc(ch.empty) + '</p>' :
+        '<figure class="r-fig"><figcaption class="r-figcap">' + esc(ch.title || '') + (ch.sub ? ' <span>· ' + esc(ch.sub) + '</span>' : '') + '</figcaption>' + (ch.legend || '') + '<div class="r-svg">' + ch.svg + '</div>' + (ch.note ? '<p class="r-note">' + ch.note + '</p>' : '') + '</figure>' + (o.withTable ? '<div class="r-table">' + ch.table + '</div>' : '');
+    }
     else if (s.type === 'table') body = tableBlock(o);
-    else if (s.type === 'layout') body = Layout.staticSvg();
+    else if (s.type === 'layout') body = '<figure class="r-fig">' + Layout.staticSvg() + '</figure>';
     else if (s.type === 'log') { const ls = S.log.filter((x) => Calc.inRange(x.date, o.from, o.to)).sort((a, b) => U.cmpStr(a.date, b.date)); body = ls.length ? ls.map((x) => '<div class="r-log"><strong>' + U.fmtDate(x.date) + (isN(x.hours) ? ' · ' + fmt(x.hours, 1) + ' h' : '') + '</strong>' + ['activities|Actividades', 'meetings|Reuniones', 'decisions|Decisiones', 'results|Resultados', 'obs|Observaciones', 'next|Próximos pasos'].map((y) => { const [k, l] = y.split('|'); return x[k] ? '<p><em>' + l + ':</em> ' + esc(x[k]) + '</p>' : ''; }).join('') + '</div>').join('') : '<p class="r-note">Sin entradas de bitácora en el intervalo.</p>'; }
     else if (s.type === 'problem') body = problemBlock(o.problemId);
     else if (s.type === 'solutions') body = solutionsBlock(o.problemId);
-    return '<section class="r-sec">' + (s.title ? '<h2>' + esc(s.title) + '</h2>' : '') + (s.type !== 'text' && s.text ? '<div class="r-text">' + esc(s.text).replace(/\n/g, '<br>') + '</div>' : '') + body + '</section>';
+    const intro = s.type !== 'text' && s.text ? '<div class="r-text r-intro">' + para(s.text) + '</div>' : '';
+    return '<section class="r-sec ' + cls + '"><h2><span class="r-num">' + n + '</span>' + esc(s.title || UI.nameOf(SEC_TYPES, s.type)) + '</h2>' + intro + body + '</section>';
   }
   function filtersText() {
     const f = S.filters; const parts = [];
@@ -95,12 +103,22 @@ const Reports = (() => {
     if (f.types.length) parts.push('Tipos: ' + f.types.map((t) => UI.nameOf(CFG.TYPES, t)).join(', '));
     if (f.problems.length) parts.push(f.problems.length + ' problema(s) seleccionados');
     if (f.lines.length) parts.push(f.lines.length + ' línea(s)');
-    return parts.length ? parts.join(' · ') : 'Sin filtros (todos los datos)';
+    return parts.join(' · ');
   }
   function render(d) {
-    const c = d.cover;
-    return '<article class="report"><header class="r-cover">' + (c.logo ? '<img class="r-logo" src="' + LOGO + '" alt="Simplot Argentina">' : '') + '<h1>' + esc(c.title) + '</h1><p class="r-sub">' + esc(c.subtitle) + '</p><p class="r-meta">' + (c.author ? esc(c.author) + ' · ' : '') + U.fmtDate(c.date) + '</p><p class="r-meta">Filtros: ' + esc(filtersText()) + ' · Generado: ' + U.fmtDateTime(Date.now()) + '</p></header>' +
-      d.sections.filter((s) => !s.hidden).map(sectionHtml).join('') + '<footer class="r-foot">PPP Empaque · Documento interno. Las proyecciones y estimaciones se identifican como tales.</footer></article>';
+    const c = d.cover; const secs = printable(d);
+    const pers = Calc.periods(UI.fPeriods());
+    const meta = [['Fecha', U.fmtDate(c.date)]];
+    if (c.author) meta.push(['Elaborado por', esc(c.author)]);
+    if (pers.length) meta.push(['Datos FY27', U.fmtDate(pers[0].from) + ' – ' + U.fmtDate(pers[pers.length - 1].to)]);
+    if (filtersText()) meta.push(['Alcance', esc(filtersText())]);
+    const toc = secs.length > 2 ? '<div class="r-toc"><h3>Contenido</h3><ol>' + secs.map((s) => '<li>' + esc(s.title || UI.nameOf(SEC_TYPES, s.type)) + '</li>').join('') + '</ol></div>' : '';
+    return '<article class="report"><header class="r-cover">' +
+      '<div class="r-cover-top">' + (c.logo ? '<img class="r-logo" src="' + LOGO + '" alt="Simplot Argentina">' : '') + '<span class="r-kicker">PPP EMPAQUE · MEJORA CONTINUA</span></div>' +
+      '<div class="r-cover-main"><span class="r-bar"></span><h1>' + esc(c.title) + '</h1>' + (c.subtitle ? '<p class="r-sub">' + esc(c.subtitle) + '</p>' : '') + '</div>' +
+      '<dl class="r-meta">' + meta.map((m) => '<div><dt>' + m[0] + '</dt><dd>' + m[1] + '</dd></div>').join('') + '</dl>' + toc +
+      '<p class="r-conf">Documento interno. Las proyecciones y estimaciones se identifican como tales.</p></header>' +
+      '<div class="r-body">' + secs.map((s, i) => sectionHtml(s, i + 1)).join('') + '</div></article>';
   }
 
   /* ---------- Editor ---------- */
@@ -123,7 +141,7 @@ const Reports = (() => {
     return '<div class="row-ctl">' + btn('Volver', 'repBack', { icon: 'chevL', cls: 'ghost sm' }) + '<strong>' + esc(d.title) + '</strong><span class="muted small">' + esc(UI.nameOf(TEMPLATES, d.template)) + '</span></div>' +
       '<fieldset class="fgroup"><legend>Portada</legend><div class="grid3">' + UI.field('Título', k + 'cover.title', d.cover.title, 'text') + UI.field('Subtítulo', k + 'cover.subtitle', d.cover.subtitle, 'text') + UI.field('Autor', k + 'cover.author', d.cover.author, 'person') + UI.field('Fecha', k + 'cover.date', d.cover.date, 'date') + UI.field('Nombre del borrador', k + 'title', d.title, 'text') + UI.field('Incluir logo', k + 'cover.logo', d.cover.logo, 'bool') + '</div></fieldset>' +
       '<ol class="rsecs">' + secs + '</ol><div class="row-ctl"><select id="rep-add" aria-label="Tipo de sección">' + opts(SEC_TYPES, 'text') + '</select>' + btn('Agregar sección', 'repAdd', { icon: 'plus', cls: 'sm', data: { d: d.id } }) + '</div>' +
-      '<p class="note">Los gráficos, tablas e indicadores usan los filtros globales activos: ' + esc(filtersText()) + '.</p>';
+      '<p class="note">' + (filtersText() ? 'Los gráficos, tablas e indicadores usan los filtros globales activos: ' + esc(filtersText()) + '.' : 'Los gráficos, tablas e indicadores usan todos los datos cargados (sin filtros globales).') + ' Las secciones de texto vacías no se imprimen.</p>';
   }
   function list() {
     const drafts = S.reports.drafts.map((d) => '<li><button type="button" class="lst-i" data-act="repOpen" data-id="' + d.id + '"><span class="lst-t">' + esc(d.title) + '<em>' + esc(UI.nameOf(TEMPLATES, d.template)) + ' · ' + d.sections.length + ' secciones</em></span></button>' + iconBtn('copy', 'repDup', 'Duplicar', { id: d.id }) + iconBtn('trash', 'repDelDraft', 'Eliminar borrador', { id: d.id }) + '</li>').join('');
@@ -137,16 +155,24 @@ const Reports = (() => {
   }
   function open() { UI.modal({ kind: 'reports', title: 'Generador de informes', icon: 'report', xl: true, noFocus: true, render: editor, foot }); }
 
-  function printHtml(html) {
+  /** Imprime con pie de página propio (título y número de página). En Chrome/Edge 131+ definir
+      cajas de margen reemplaza los encabezados del navegador (fecha, URL del archivo). */
+  function printHtml(html, title) {
     const root = document.getElementById('print-root');
-    root.innerHTML = html; document.body.classList.add('printing');
-    const done = () => { document.body.classList.remove('printing'); root.innerHTML = ''; window.removeEventListener('afterprint', done); };
+    const cssStr = (t) => '"' + String(t || '').replace(/[\\"]/g, '').replace(/[\r\n]+/g, ' ').slice(0, 90) + '"';
+    const t = title || 'Informe';
+    let style = document.getElementById('print-page-style');
+    if (!style) { style = document.createElement('style'); style.id = 'print-page-style'; document.head.appendChild(style); }
+    style.textContent = '@page { size: A4; margin: 16mm 14mm 17mm 14mm; @bottom-left { content: ' + cssStr(t + ' · PPP Empaque') + '; font: 8pt sans-serif; color: #5b6b7e; } @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt sans-serif; color: #5b6b7e; } @top-left { content: ""; } } @page :first { @bottom-left { content: ""; } @bottom-right { content: ""; } }';
+    const prevTitle = document.title;
+    root.innerHTML = html; document.body.classList.add('printing'); document.title = t;
+    const done = () => { document.body.classList.remove('printing'); root.innerHTML = ''; document.title = prevTitle; window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
-    setTimeout(() => { try { window.print(); } catch (e) { UI.toast('La impresión no está disponible en este navegador.', 'error'); } setTimeout(() => { if (!window.matchMedia || !window.matchMedia('print').matches) { /* algunos navegadores no emiten afterprint */ } }, 100); }, 50);
+    setTimeout(() => { try { window.print(); } catch (e) { UI.toast('La impresión no está disponible en este navegador.', 'error'); done(); } }, 60);
   }
   function preview(html, title, extraFoot) {
     UI.modal({ title, icon: 'eye', xl: true, noFocus: true, render: () => '<div class="preview-wrap">' + html + '</div>', foot: (extraFoot || '') + btn('Imprimir / PDF', '__printPreview', { icon: 'print', cls: 'ghost' }) + btn('Cerrar', 'closeModal', { cls: 'primary' }) });
-    UI.actions.__printPreview = () => printHtml(html);
+    UI.actions.__printPreview = () => printHtml(html, title.replace(/ \((histórico)\)$/, '').replace(/^Vista previa · /, ''));
   }
 
   Object.assign(UI.actions, {
@@ -162,7 +188,7 @@ const Reports = (() => {
     repDel: async (el) => { if (!(await UI.confirm('¿Quitar esta sección del informe?', { danger: true }))) return; const d = U.byId(S.reports.drafts, el.dataset.d); d.sections.splice(Number(el.dataset.i), 1); App.commit('Informe'); },
     repKpi: (el) => { const d = U.byId(S.reports.drafts, el.dataset.d); const o = d.sections[Number(el.dataset.i)].opt; o.kpis = o.kpis || []; const i = o.kpis.indexOf(el.dataset.k); if (i >= 0) o.kpis.splice(i, 1); else o.kpis.push(el.dataset.k); App.commit('Informe'); },
     repPreview: () => { const d = U.byId(S.reports.drafts, st.sel.draft); preview(render(d), 'Vista previa · ' + d.title); },
-    repPrint: () => { const d = U.byId(S.reports.drafts, st.sel.draft); printHtml(render(d)); },
+    repPrint: () => { const d = U.byId(S.reports.drafts, st.sel.draft); printHtml(render(d), d.cover.title || d.title); },
     repSave: () => {
       const d = U.byId(S.reports.drafts, st.sel.draft);
       const html = render(d);
@@ -200,7 +226,7 @@ const Reports = (() => {
     const items = S.presentation.items; if (!items.length) { el.innerHTML = '<div class="pres-in"><p>Sin visualizaciones seleccionadas.</p>' + btn('Salir', 'exitPresentation', { cls: 'primary' }) + '</div>'; return; }
     p.i = U.clamp(p.i, 0, items.length - 1);
     const s = slide(items[p.i]);
-    el.innerHTML = '<div class="pres-in"><header><img src="' + LOGO + '" alt="Simplot Argentina" class="pres-logo"><div><h2>' + esc(s.title) + '</h2><p>' + esc(s.sub || '') + ' · Filtros: ' + esc(filtersText()) + '</p></div><span class="grow"></span><span class="muted">' + (p.i + 1) + ' / ' + items.length + '</span>' + iconBtn('chevL', 'presPrev', 'Anterior (←)') + iconBtn('chevR', 'presNext', 'Siguiente (→)') + iconBtn('x', 'exitPresentation', 'Salir (Esc)') + '</header><div class="pres-body">' + s.html + '</div></div>';
+    el.innerHTML = '<div class="pres-in"><header><img src="' + LOGO + '" alt="Simplot Argentina" class="pres-logo"><div><h2>' + esc(s.title) + '</h2><p>' + esc([s.sub, filtersText()].filter(Boolean).join(' · ')) + '</p></div><span class="grow"></span><span class="muted">' + (p.i + 1) + ' / ' + items.length + '</span>' + iconBtn('chevL', 'presPrev', 'Anterior (←)') + iconBtn('chevR', 'presNext', 'Siguiente (→)') + iconBtn('x', 'exitPresentation', 'Salir (Esc)') + '</header><div class="pres-body">' + s.html + '</div></div>';
   }
   Object.assign(UI.actions, {
     openPresentation: () => {

@@ -67,7 +67,7 @@ const Chart = (() => {
     const panels = o.panels || [];
     const panelW = panels.length ? Math.min(o.panelW || 180, (W - labelW) * 0.36) : 0;
     const gap = panels.length ? 36 : 0;
-    const mainW = W - labelW - 12 - panels.length * (panelW + gap) - 8;
+    const mainW = W - labelW - 12 - panels.length * (panelW + gap) - 8 - (o.valueLabel && panels.length ? 58 : 0);
     const H = top + rows.length * rowH + bottom;
     const tot = rows.map((r) => U.sum(r.segments.filter((s) => s.value > 0), (s) => s.value));
     const neg = rows.map((r) => U.sum(r.segments.filter((s) => s.value < 0), (s) => s.value));

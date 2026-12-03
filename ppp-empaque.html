@@ -437,34 +437,61 @@ body.has-modal { overflow: hidden; }
 .preview-wrap { background: #fff; border-radius: 6px; padding: 10px; }
 
 /* Informe: tema claro de alto contraste (vista previa e impresión) */
-.report { color: #111; background: #fff; font: 12.5px/1.45 var(--font); max-width: 900px; margin: 0 auto; }
-.report h1 { font-size: 24px; color: #003A63; } .report h2 { font-size: 16px; color: #003A63; border-bottom: 2px solid #005087; padding-bottom: 3px; margin: 18px 0 8px; } .report h3 { font-size: 14px; margin: 8px 0; color: #111; } .report h4 { color: #333; margin: 10px 0 4px; }
-.report .r-cover { border-bottom: 3px solid #005087; padding-bottom: 12px; margin-bottom: 8px; }
-.report .r-logo { height: 46px; margin-bottom: 8px; }
-.report .r-sub { font-size: 14px; color: #333; margin: 4px 0; } .report .r-meta { font-size: 11px; color: #555; margin: 2px 0; }
-.report .r-sec { break-inside: auto; }
-.report h2 { break-after: avoid; page-break-after: avoid; }
-.report svg { break-inside: avoid; page-break-inside: avoid; }
-.report .r-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.report .r-kpi { border: 1px solid #9DB3C8; border-radius: 6px; padding: 6px 8px; break-inside: avoid; }
-.report .r-kpi span { display: block; font-size: 10.5px; color: #444; } .report .r-kpi strong { font-size: 16px; color: #002A48; }
-.report .r-note, .report .note { font-size: 10.5px; color: #444; }
-.report .r-text { white-space: normal; }
+.report { color: #16202B; background: #fff; font: 12px/1.5 var(--font); max-width: 900px; margin: 0 auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.report h1, .report h2, .report h3 { font-family: var(--font-d); letter-spacing: 0; }
+.report .r-cover { position: relative; padding: 4px 0 18px; margin-bottom: 18px; border-bottom: 1px solid #C9D6E2; }
+.report .r-cover-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 3px solid #005087; }
+.report .r-logo { height: 44px; display: block; }
+.report .r-kicker { font-size: 9.5px; letter-spacing: 2.4px; color: #005087; font-weight: 600; }
+.report .r-cover-main { position: relative; padding: 26px 0 10px 18px; }
+.report .r-bar { position: absolute; left: 0; top: 30px; bottom: 10px; width: 5px; border-radius: 2px; background: linear-gradient(180deg, #268BDA, #005087); }
+.report .r-bar::after { content: ""; position: absolute; left: 0; top: -9px; width: 5px; height: 5px; background: #F1C51B; border-radius: 1px; }
+.report h1 { font-size: 28px; line-height: 1.15; color: #002A48; margin: 0; }
+.report .r-sub { font-size: 14px; color: #3C4E61; margin: 6px 0 0; }
+.report .r-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 14px 0 0; }
+.report .r-meta div { background: #F2F6FA; border-left: 3px solid #268BDA; border-radius: 4px; padding: 6px 10px; }
+.report .r-meta dt { font-size: 9px; text-transform: uppercase; letter-spacing: .8px; color: #5B6B7E; }
+.report .r-meta dd { margin: 1px 0 0; font-size: 12px; font-weight: 600; color: #16202B; }
+.report .r-toc { margin-top: 18px; }
+.report .r-toc h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #005087; margin: 0 0 6px; }
+.report .r-toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 28px; font-size: 11.5px; color: #3C4E61; }
+.report .r-toc li { padding: 2px 0; break-inside: avoid; }
+.report .r-conf { font-size: 9.5px; color: #6C7A89; margin: 16px 0 0; }
+.report .r-sec { margin: 0 0 20px; }
+.report h2 { display: flex; align-items: center; gap: 10px; font-size: 15.5px; color: #002A48; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1.5px solid #C9D6E2; break-after: avoid; page-break-after: avoid; }
+.report .r-num { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 5px; background: #005087; color: #fff; font-size: 11.5px; }
+.report h3 { font-size: 13.5px; margin: 8px 0; color: #16202B; } .report h4 { color: #3C4E61; margin: 10px 0 4px; font-size: 11px; }
+.report .r-text p { margin: 0 0 8px; } .report .r-intro { color: #3C4E61; }
+.report .r-fig { margin: 0; padding: 10px 12px 8px; border: 1px solid #DCE5EE; border-radius: 6px; break-inside: avoid; page-break-inside: avoid; }
+.report .r-figcap { font-size: 11px; font-weight: 600; color: #3C4E61; margin-bottom: 4px; } .report .r-figcap span { font-weight: 400; color: #6C7A89; }
+.report .r-svg { display: flex; justify-content: center; }
+.report .r-svg svg, .report .r-fig > svg { width: 100%; height: auto; max-width: 860px; }
+.report .r-fig .r-note { margin: 6px 0 0; }
+.report .r-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.report .r-kpi { border: 1px solid #DCE5EE; border-top: 3px solid #268BDA; border-radius: 5px; padding: 7px 9px; break-inside: avoid; background: #FBFCFE; }
+.report .r-kpi span { display: block; font-size: 9.5px; color: #5B6B7E; line-height: 1.3; min-height: 25px; } .report .r-kpi strong { font-family: var(--font-d); font-size: 16px; color: #002A48; }
+.report .r-note, .report .note { font-size: 9.5px; color: #5B6B7E; }
 .report .r-log, .report .r-sol { border-left: 3px solid #9DB3C8; padding: 2px 10px; margin: 6px 0; break-inside: avoid; }
-.report .r-foot { margin-top: 18px; border-top: 1px solid #999; padding-top: 6px; font-size: 10px; color: #555; }
-.report .tbl-wrap { border-color: #9DB3C8; overflow: visible; }
-.report .tbl { font-size: 10.5px; } .report .tbl th { background: #E6EEF5; color: #111; position: static; white-space: normal; } .report .tbl td { border-color: #C9D6E2; color: #111; }
+.report .r-log p, .report .r-sol p { margin: 2px 0; }
+.report .tbl-wrap { border-color: #DCE5EE; overflow: visible; border-radius: 4px; }
+.report .tbl { font-size: 10px; } .report .tbl th { background: #EAF1F7; color: #16202B; position: static; white-space: normal; font-weight: 600; } .report .tbl td { border-color: #E3EAF1; color: #16202B; padding: 5px 8px; }
+.report .tbl thead { display: table-header-group; }
 .report .tbl tr { break-inside: avoid; }
-.report .legend { color: #222; } .report .lg em { color: #444; }
-.report .c-ink { fill: #111; } .report .c-sub { fill: #333; }
+.report .tbl tbody tr:nth-child(even) td { background: #F7FAFC; }
+.report .rs-table .tbl td:last-child { min-width: 210px; }
+.report .tbl .badge { font-size: 9px; padding: 0 5px; margin-right: 3px; }
+.report .tbl td .linklike { font-size: inherit; }
+.report .legend { color: #2B3A4A; font-size: 10.5px; margin-bottom: 4px; } .report .lg em { color: #5B6B7E; }
 .report .layout-static { background: #07111D; border-radius: 6px; padding: 4px; }
 .report .layout-static .lay-f { stroke: #07111D; }
-.report svg.chart { max-width: 860px; margin: 0 auto; }
-.report .card { background: #fff !important; border: 1px solid #9DB3C8; box-shadow: none; }
-.report .card-h h3, .report .card-h h3 .ic { color: #003A63; }
-.report .card .note, .report .muted { color: #444; }
-.report .tbl td, .report .tbl td * { color: #111; }
+.report .card { background: #fff !important; border: 0; box-shadow: none; margin: 0; }
+.report .r-sec .card-h { display: none; }
+.report .card-b { padding: 0; }
+.report .card .note, .report .muted { color: #5B6B7E; }
+.report .tbl td, .report .tbl td * { color: #16202B; }
 .report .b-worse { color: #9B1C2A; } .report .b-better { color: #0D6B4C; }
+.report .c-ink, .report .c-val { fill: #16202B; } .report .c-sub { fill: #3C4E61; }
+.report .row.faded .c-label { opacity: .75; }
 .report .c-grid { stroke: rgba(0,0,0,.12); } .report .c-zero, .report .c-axis { stroke: rgba(0,0,0,.4); }
 .report .c-cumdot { stroke: #fff; fill: #005087; } .report .c-cumline { stroke: #005087; }
 .report .ref-mark { fill: #fff; stroke: #111; }
@@ -537,12 +564,21 @@ body.presenting { overflow: hidden; }
 
 /* ---------- Impresión ---------- */
 @media print {
-  @page { size: A4; margin: 14mm 12mm; }
-  html, body { background: #fff !important; color: #111 !important; }
+  @page { size: A4; margin: 16mm 14mm 17mm 14mm; }
+  :root { color-scheme: light; }
+  html, body { background: #fff !important; background-image: none !important; color: #111 !important; }
   body.printing #app, body.printing .modals, body.printing .toasts, body.printing .tip, body.printing .pres, body.printing .temp-banner { display: none !important; }
   body.printing #print-root { display: block; }
   body:not(.printing) .topbar, body:not(.printing) .modals { display: none; }
-  .report { max-width: none; }
+  .report { max-width: none; font-size: 10.5pt; }
+  .report .r-cover { min-height: 245mm; display: flex; flex-direction: column; border-bottom: 0; margin: 0; break-after: page; page-break-after: always; }
+  .report .r-cover-main { margin-top: 62mm; padding-top: 4px; }
+  .report .r-bar { top: 8px; }
+  .report .r-bar::after { top: -9px; }
+  .report h1 { font-size: 30pt; }
+  .report .r-conf { margin-top: auto; }
+  .report .r-svg svg, .report .r-fig > svg { max-height: 200mm; width: auto; max-width: 100%; }
+  .report .rs-chart, .report .rs-layout, .report .rs-kpis { break-inside: avoid; page-break-inside: avoid; }
 }
 
 </style>
@@ -1984,7 +2020,7 @@ const Chart = (() => {
     const panels = o.panels || [];
     const panelW = panels.length ? Math.min(o.panelW || 180, (W - labelW) * 0.36) : 0;
     const gap = panels.length ? 36 : 0;
-    const mainW = W - labelW - 12 - panels.length * (panelW + gap) - 8;
+    const mainW = W - labelW - 12 - panels.length * (panelW + gap) - 8 - (o.valueLabel && panels.length ? 58 : 0);
     const H = top + rows.length * rowH + bottom;
     const tot = rows.map((r) => U.sum(r.segments.filter((s) => s.value > 0), (s) => s.value));
     const neg = rows.map((r) => U.sum(r.segments.filter((s) => s.value < 0), (s) => s.value));
@@ -4798,18 +4834,26 @@ const Reports = (() => {
     if (!sols.length) return '<p class="r-note">Sin soluciones.</p>';
     return sols.map((s) => { const v = Sol.validate(s); return '<div class="r-sol"><h4>' + esc(s.desc || '(sin descripción)') + '</h4><p>Problema: ' + esc(Entities.problemLabel(Entities.problem(s.problemId))) + ' · Responsable: ' + esc(s.owner || '—') + ' · Ejecución: ' + esc(UI.nameOf(CFG.EXEC_STATUS, s.execStatus)) + ' · Aprobación: ' + esc(UI.nameOf(CFG.APPROVAL, s.approval.status)) + (s.approval.by ? ' (' + esc(s.approval.by) + ')' : '') + ' · Validación: ' + esc(UI.nameOf(CFG.VALIDATION, s.validation)) + '</p>' + (isN(s.expectedRed) ? '<p>Reducción esperada: ' + fmt(s.expectedRed, 0) + ' % (estimación)</p>' : '') + (v.ok ? '<p>Antes ' + fmt(v.before, 2) + ' → después ' + fmt(v.after, 2) + ' ' + esc(v.unit) + ' (' + U.fmtPct(v.pct) + ')' + (v.concurrent.length ? ' · efecto conjunto con otras soluciones' : '') + '</p>' : '') + (s.std.procedure ? '<p><strong>Estandarización:</strong> ' + esc(s.std.procedure) + '</p>' : '') + '</div>'; }).join('');
   }
-  function sectionHtml(s) {
+  /** Secciones imprimibles: las de texto vacías se omiten. */
+  function printable(d) { return d.sections.filter((s) => !s.hidden && !(s.type === 'text' && !String(s.text || '').trim())); }
+  const para = (t) => esc(t).split(/\n{2,}/).map((x) => '<p>' + x.replace(/\n/g, '<br>') + '</p>').join('');
+  function sectionHtml(s, n) {
     const o = s.opt || {};
-    let body = '';
-    if (s.type === 'text') body = '<div class="r-text">' + esc(s.text).replace(/\n/g, '<br>') + '</div>';
+    let body = '', cls = 'rs-' + s.type;
+    if (s.type === 'text') body = '<div class="r-text">' + para(s.text) + '</div>';
     else if (s.type === 'kpis') body = kpiBlock(o.kpis);
-    else if (s.type === 'chart') { const ch = Charts.get(o.chart, { width: 860, key: o.key }); body = ch.empty ? '<p class="r-note">' + esc(ch.empty) + '</p>' : (ch.legend || '') + ch.svg + (o.withTable ? ch.table : '') + (ch.note ? '<p class="r-note">' + ch.note + '</p>' : ''); }
+    else if (s.type === 'chart') {
+      const ch = Charts.get(o.chart, { width: 860, key: o.key });
+      body = ch.empty ? '<p class="r-note">' + esc(ch.empty) + '</p>' :
+        '<figure class="r-fig"><figcaption class="r-figcap">' + esc(ch.title || '') + (ch.sub ? ' <span>· ' + esc(ch.sub) + '</span>' : '') + '</figcaption>' + (ch.legend || '') + '<div class="r-svg">' + ch.svg + '</div>' + (ch.note ? '<p class="r-note">' + ch.note + '</p>' : '') + '</figure>' + (o.withTable ? '<div class="r-table">' + ch.table + '</div>' : '');
+    }
     else if (s.type === 'table') body = tableBlock(o);
-    else if (s.type === 'layout') body = Layout.staticSvg();
+    else if (s.type === 'layout') body = '<figure class="r-fig">' + Layout.staticSvg() + '</figure>';
     else if (s.type === 'log') { const ls = S.log.filter((x) => Calc.inRange(x.date, o.from, o.to)).sort((a, b) => U.cmpStr(a.date, b.date)); body = ls.length ? ls.map((x) => '<div class="r-log"><strong>' + U.fmtDate(x.date) + (isN(x.hours) ? ' · ' + fmt(x.hours, 1) + ' h' : '') + '</strong>' + ['activities|Actividades', 'meetings|Reuniones', 'decisions|Decisiones', 'results|Resultados', 'obs|Observaciones', 'next|Próximos pasos'].map((y) => { const [k, l] = y.split('|'); return x[k] ? '<p><em>' + l + ':</em> ' + esc(x[k]) + '</p>' : ''; }).join('') + '</div>').join('') : '<p class="r-note">Sin entradas de bitácora en el intervalo.</p>'; }
     else if (s.type === 'problem') body = problemBlock(o.problemId);
     else if (s.type === 'solutions') body = solutionsBlock(o.problemId);
-    return '<section class="r-sec">' + (s.title ? '<h2>' + esc(s.title) + '</h2>' : '') + (s.type !== 'text' && s.text ? '<div class="r-text">' + esc(s.text).replace(/\n/g, '<br>') + '</div>' : '') + body + '</section>';
+    const intro = s.type !== 'text' && s.text ? '<div class="r-text r-intro">' + para(s.text) + '</div>' : '';
+    return '<section class="r-sec ' + cls + '"><h2><span class="r-num">' + n + '</span>' + esc(s.title || UI.nameOf(SEC_TYPES, s.type)) + '</h2>' + intro + body + '</section>';
   }
   function filtersText() {
     const f = S.filters; const parts = [];
@@ -4818,12 +4862,22 @@ const Reports = (() => {
     if (f.types.length) parts.push('Tipos: ' + f.types.map((t) => UI.nameOf(CFG.TYPES, t)).join(', '));
     if (f.problems.length) parts.push(f.problems.length + ' problema(s) seleccionados');
     if (f.lines.length) parts.push(f.lines.length + ' línea(s)');
-    return parts.length ? parts.join(' · ') : 'Sin filtros (todos los datos)';
+    return parts.join(' · ');
   }
   function render(d) {
-    const c = d.cover;
-    return '<article class="report"><header class="r-cover">' + (c.logo ? '<img class="r-logo" src="' + LOGO + '" alt="Simplot Argentina">' : '') + '<h1>' + esc(c.title) + '</h1><p class="r-sub">' + esc(c.subtitle) + '</p><p class="r-meta">' + (c.author ? esc(c.author) + ' · ' : '') + U.fmtDate(c.date) + '</p><p class="r-meta">Filtros: ' + esc(filtersText()) + ' · Generado: ' + U.fmtDateTime(Date.now()) + '</p></header>' +
-      d.sections.filter((s) => !s.hidden).map(sectionHtml).join('') + '<footer class="r-foot">PPP Empaque · Documento interno. Las proyecciones y estimaciones se identifican como tales.</footer></article>';
+    const c = d.cover; const secs = printable(d);
+    const pers = Calc.periods(UI.fPeriods());
+    const meta = [['Fecha', U.fmtDate(c.date)]];
+    if (c.author) meta.push(['Elaborado por', esc(c.author)]);
+    if (pers.length) meta.push(['Datos FY27', U.fmtDate(pers[0].from) + ' – ' + U.fmtDate(pers[pers.length - 1].to)]);
+    if (filtersText()) meta.push(['Alcance', esc(filtersText())]);
+    const toc = secs.length > 2 ? '<div class="r-toc"><h3>Contenido</h3><ol>' + secs.map((s) => '<li>' + esc(s.title || UI.nameOf(SEC_TYPES, s.type)) + '</li>').join('') + '</ol></div>' : '';
+    return '<article class="report"><header class="r-cover">' +
+      '<div class="r-cover-top">' + (c.logo ? '<img class="r-logo" src="' + LOGO + '" alt="Simplot Argentina">' : '') + '<span class="r-kicker">PPP EMPAQUE · MEJORA CONTINUA</span></div>' +
+      '<div class="r-cover-main"><span class="r-bar"></span><h1>' + esc(c.title) + '</h1>' + (c.subtitle ? '<p class="r-sub">' + esc(c.subtitle) + '</p>' : '') + '</div>' +
+      '<dl class="r-meta">' + meta.map((m) => '<div><dt>' + m[0] + '</dt><dd>' + m[1] + '</dd></div>').join('') + '</dl>' + toc +
+      '<p class="r-conf">Documento interno. Las proyecciones y estimaciones se identifican como tales.</p></header>' +
+      '<div class="r-body">' + secs.map((s, i) => sectionHtml(s, i + 1)).join('') + '</div></article>';
   }
 
   /* ---------- Editor ---------- */
@@ -4846,7 +4900,7 @@ const Reports = (() => {
     return '<div class="row-ctl">' + btn('Volver', 'repBack', { icon: 'chevL', cls: 'ghost sm' }) + '<strong>' + esc(d.title) + '</strong><span class="muted small">' + esc(UI.nameOf(TEMPLATES, d.template)) + '</span></div>' +
       '<fieldset class="fgroup"><legend>Portada</legend><div class="grid3">' + UI.field('Título', k + 'cover.title', d.cover.title, 'text') + UI.field('Subtítulo', k + 'cover.subtitle', d.cover.subtitle, 'text') + UI.field('Autor', k + 'cover.author', d.cover.author, 'person') + UI.field('Fecha', k + 'cover.date', d.cover.date, 'date') + UI.field('Nombre del borrador', k + 'title', d.title, 'text') + UI.field('Incluir logo', k + 'cover.logo', d.cover.logo, 'bool') + '</div></fieldset>' +
       '<ol class="rsecs">' + secs + '</ol><div class="row-ctl"><select id="rep-add" aria-label="Tipo de sección">' + opts(SEC_TYPES, 'text') + '</select>' + btn('Agregar sección', 'repAdd', { icon: 'plus', cls: 'sm', data: { d: d.id } }) + '</div>' +
-      '<p class="note">Los gráficos, tablas e indicadores usan los filtros globales activos: ' + esc(filtersText()) + '.</p>';
+      '<p class="note">' + (filtersText() ? 'Los gráficos, tablas e indicadores usan los filtros globales activos: ' + esc(filtersText()) + '.' : 'Los gráficos, tablas e indicadores usan todos los datos cargados (sin filtros globales).') + ' Las secciones de texto vacías no se imprimen.</p>';
   }
   function list() {
     const drafts = S.reports.drafts.map((d) => '<li><button type="button" class="lst-i" data-act="repOpen" data-id="' + d.id + '"><span class="lst-t">' + esc(d.title) + '<em>' + esc(UI.nameOf(TEMPLATES, d.template)) + ' · ' + d.sections.length + ' secciones</em></span></button>' + iconBtn('copy', 'repDup', 'Duplicar', { id: d.id }) + iconBtn('trash', 'repDelDraft', 'Eliminar borrador', { id: d.id }) + '</li>').join('');
@@ -4860,16 +4914,24 @@ const Reports = (() => {
   }
   function open() { UI.modal({ kind: 'reports', title: 'Generador de informes', icon: 'report', xl: true, noFocus: true, render: editor, foot }); }
 
-  function printHtml(html) {
+  /** Imprime con pie de página propio (título y número de página). En Chrome/Edge 131+ definir
+      cajas de margen reemplaza los encabezados del navegador (fecha, URL del archivo). */
+  function printHtml(html, title) {
     const root = document.getElementById('print-root');
-    root.innerHTML = html; document.body.classList.add('printing');
-    const done = () => { document.body.classList.remove('printing'); root.innerHTML = ''; window.removeEventListener('afterprint', done); };
+    const cssStr = (t) => '"' + String(t || '').replace(/[\\"]/g, '').replace(/[\r\n]+/g, ' ').slice(0, 90) + '"';
+    const t = title || 'Informe';
+    let style = document.getElementById('print-page-style');
+    if (!style) { style = document.createElement('style'); style.id = 'print-page-style'; document.head.appendChild(style); }
+    style.textContent = '@page { size: A4; margin: 16mm 14mm 17mm 14mm; @bottom-left { content: ' + cssStr(t + ' · PPP Empaque') + '; font: 8pt sans-serif; color: #5b6b7e; } @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt sans-serif; color: #5b6b7e; } @top-left { content: ""; } } @page :first { @bottom-left { content: ""; } @bottom-right { content: ""; } }';
+    const prevTitle = document.title;
+    root.innerHTML = html; document.body.classList.add('printing'); document.title = t;
+    const done = () => { document.body.classList.remove('printing'); root.innerHTML = ''; document.title = prevTitle; window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
-    setTimeout(() => { try { window.print(); } catch (e) { UI.toast('La impresión no está disponible en este navegador.', 'error'); } setTimeout(() => { if (!window.matchMedia || !window.matchMedia('print').matches) { /* algunos navegadores no emiten afterprint */ } }, 100); }, 50);
+    setTimeout(() => { try { window.print(); } catch (e) { UI.toast('La impresión no está disponible en este navegador.', 'error'); done(); } }, 60);
   }
   function preview(html, title, extraFoot) {
     UI.modal({ title, icon: 'eye', xl: true, noFocus: true, render: () => '<div class="preview-wrap">' + html + '</div>', foot: (extraFoot || '') + btn('Imprimir / PDF', '__printPreview', { icon: 'print', cls: 'ghost' }) + btn('Cerrar', 'closeModal', { cls: 'primary' }) });
-    UI.actions.__printPreview = () => printHtml(html);
+    UI.actions.__printPreview = () => printHtml(html, title.replace(/ \((histórico)\)$/, '').replace(/^Vista previa · /, ''));
   }
 
   Object.assign(UI.actions, {
@@ -4885,7 +4947,7 @@ const Reports = (() => {
     repDel: async (el) => { if (!(await UI.confirm('¿Quitar esta sección del informe?', { danger: true }))) return; const d = U.byId(S.reports.drafts, el.dataset.d); d.sections.splice(Number(el.dataset.i), 1); App.commit('Informe'); },
     repKpi: (el) => { const d = U.byId(S.reports.drafts, el.dataset.d); const o = d.sections[Number(el.dataset.i)].opt; o.kpis = o.kpis || []; const i = o.kpis.indexOf(el.dataset.k); if (i >= 0) o.kpis.splice(i, 1); else o.kpis.push(el.dataset.k); App.commit('Informe'); },
     repPreview: () => { const d = U.byId(S.reports.drafts, st.sel.draft); preview(render(d), 'Vista previa · ' + d.title); },
-    repPrint: () => { const d = U.byId(S.reports.drafts, st.sel.draft); printHtml(render(d)); },
+    repPrint: () => { const d = U.byId(S.reports.drafts, st.sel.draft); printHtml(render(d), d.cover.title || d.title); },
     repSave: () => {
       const d = U.byId(S.reports.drafts, st.sel.draft);
       const html = render(d);
@@ -4923,7 +4985,7 @@ const Reports = (() => {
     const items = S.presentation.items; if (!items.length) { el.innerHTML = '<div class="pres-in"><p>Sin visualizaciones seleccionadas.</p>' + btn('Salir', 'exitPresentation', { cls: 'primary' }) + '</div>'; return; }
     p.i = U.clamp(p.i, 0, items.length - 1);
     const s = slide(items[p.i]);
-    el.innerHTML = '<div class="pres-in"><header><img src="' + LOGO + '" alt="Simplot Argentina" class="pres-logo"><div><h2>' + esc(s.title) + '</h2><p>' + esc(s.sub || '') + ' · Filtros: ' + esc(filtersText()) + '</p></div><span class="grow"></span><span class="muted">' + (p.i + 1) + ' / ' + items.length + '</span>' + iconBtn('chevL', 'presPrev', 'Anterior (←)') + iconBtn('chevR', 'presNext', 'Siguiente (→)') + iconBtn('x', 'exitPresentation', 'Salir (Esc)') + '</header><div class="pres-body">' + s.html + '</div></div>';
+    el.innerHTML = '<div class="pres-in"><header><img src="' + LOGO + '" alt="Simplot Argentina" class="pres-logo"><div><h2>' + esc(s.title) + '</h2><p>' + esc([s.sub, filtersText()].filter(Boolean).join(' · ')) + '</p></div><span class="grow"></span><span class="muted">' + (p.i + 1) + ' / ' + items.length + '</span>' + iconBtn('chevL', 'presPrev', 'Anterior (←)') + iconBtn('chevR', 'presNext', 'Siguiente (→)') + iconBtn('x', 'exitPresentation', 'Salir (Esc)') + '</header><div class="pres-body">' + s.html + '</div></div>';
   }
   Object.assign(UI.actions, {
     openPresentation: () => {
